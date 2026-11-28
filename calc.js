@@ -359,6 +359,7 @@
 	 * brainrot), to read and write the saved list and draw the picture.
 	 */
 	function valueCatalog( data ) {
+		rememberEvoPrices( data );
 		var evos = [ 0 ].concat( data.evolutions );
 		var cat = {
 			data: { maxTraits: data.maxTraits || 3, maxEvolution: data.maxEvolution || data.evolutions.length,
@@ -1105,7 +1106,7 @@
 			}
 			var strength = data.base * totalFor( 0 );
 			var price = function ( e, L ) {
-				return strength * Math.sqrt( evoOf( e ) ) * priceCurve( data, L );
+				return strength * evoPrice( evoOf( e ) ) * priceCurve( data, L );
 			};
 			var rateAt = function ( e, L ) {
 				return income( data.base, totalFor( e ), L, data );
@@ -1861,6 +1862,7 @@
 
 	/** Indexes the tradeMount payload by name. */
 	function buildCatalog( data ) {
+		rememberEvoPrices( data );
 		var cat = { data: data, brainrots: {}, groups: [], mutations: {}, traits: {} };
 		var groupAt = {};
 		data.brainrots.forEach( function ( b ) {
@@ -3486,13 +3488,13 @@
 
 	/**
 	 * The strength upgrade prices follow: like rowStrength, but evolution
-	 * counts as the SQUARE ROOT of its multiplier (2026-10-05: all 21 level-1
-	 * prices of the user's Tim Cheese at every evolution stage fit this).
+	 * counts as its price factor, evoPrice (the square root of the multiplier
+	 * for Evo 1-7, 2026-10-05; Evo 9 is 3 x Evo 7, 2026-11-28).
 	 */
 	function priceStrength( cat, row ) {
 		var s = rowStrength( cat, row );
 		var evo = row.evolution > 0 ? cat.data.evolutions[ row.evolution ] : 1;
-		return s === null ? null : s / Math.sqrt( evo );
+		return s === null ? null : s / evo * evoPrice( evo );
 	}
 
 	/**
@@ -3655,6 +3657,32 @@
 	 * and from lateCostFrom the level before x lateCostStep, then
 	 * lateCostGrowth per level). Same as Module:Brainrot's p._price.
 	 */
+	/**
+	 * What an evolution multiplies upgrade prices by, keyed by its multiplier
+	 * as the payloads carry it. Evo 1-7 follow the square root of the
+	 * multiplier (2026-10-05); Evo 9 measured at 3 x Evo 7 (2026-11-28), so
+	 * the payloads send each stage's factor ("evoPrices"). Square root when
+	 * a payload doesn't say.
+	 */
+	var EVO_PRICES = {};
+	function rememberEvoPrices( data ) {
+		var i;
+		if ( !data || !data.evolutions || !data.evoPrices ) {
+			return;
+		}
+		for ( i = 0; i < data.evolutions.length && i < data.evoPrices.length; i++ ) {
+			if ( typeof data.evoPrices[ i ] === 'number' ) {
+				EVO_PRICES[ data.evolutions[ i ] ] = data.evoPrices[ i ];
+			}
+		}
+	}
+	function evoPrice( m ) {
+		if ( !( m > 0 ) || m === 1 ) {
+			return 1;
+		}
+		return Object.prototype.hasOwnProperty.call( EVO_PRICES, m ) ? EVO_PRICES[ m ] : Math.sqrt( m );
+	}
+
 	function priceCurve( d, level ) {
 		var from = d.newCostFrom || d.maxLevel + 1;
 		var late = d.lateCostFrom || d.maxLevel + 1;
@@ -3694,7 +3722,7 @@
 			for ( L = from; L < d.maxLevel; L++ ) {
 				sum += priceCurve( d, L );
 			}
-			return strength * Math.sqrt( evoMult( stage ) ) * sum;
+			return strength * evoPrice( evoMult( stage ) ) * sum;
 		}
 		full = climb( evolution, level );
 		var toMax = full;
@@ -3733,7 +3761,7 @@
 			for ( L = from; L < to; L++ ) {
 				sum += priceCurve( d, L );
 			}
-			return strength * Math.sqrt( evoMult( stage ) ) * sum;
+			return strength * evoPrice( evoMult( stage ) ) * sum;
 		}
 		if ( toEvo === evolution ) {
 			return { cost: climb( evolution, level, toLevel ), evolves: 0, between: [], finish: false };
@@ -6410,14 +6438,17 @@
 
 	/** Reads a hidden JSON payload, or null if it is missing or broken. */
 	function readPayload( holder ) {
+		var data;
 		if ( !holder ) {
 			return null;
 		}
 		try {
-			return JSON.parse( holder.textContent );
+			data = JSON.parse( holder.textContent );
 		} catch ( err ) {
 			return null;
 		}
+		rememberEvoPrices( data );
+		return data;
 	}
 
 	/* ================================================================
