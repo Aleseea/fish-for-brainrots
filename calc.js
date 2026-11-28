@@ -3560,7 +3560,9 @@
 	/* ---- My Collection: the profile and the plans built from it ---------------- */
 
 	var PROFILE_KEY = 'ffb-profile';
-	var REBIRTH_MAX = 45;
+	var REBIRTH_MAX = 55;
+	// the top Fishing Skill (650 since 2026-11-28)
+	var SKILL_MAX = 650;
 	// a server holds 4 players, so up to 3 friends (user, 2026-10-12)
 	var FRIENDS_MAX = 3;
 	// play sessions the Your base card can count earnings over; brainrots
@@ -3597,7 +3599,7 @@
 			out.hours = p.hours;
 		}
 		// Fishing Skill, for What can I catch? (user, 2026-10-23)
-		if ( wholeNumber( p.skill, 0, 500 ) ) {
+		if ( wholeNumber( p.skill, 0, SKILL_MAX ) ) {
 			out.skill = p.skill;
 		}
 		if ( p.price && typeof p.price === 'object' && typeof p.price.cost === 'number' && p.price.cost > 0 &&
@@ -3609,15 +3611,16 @@
 	}
 
 	/**
-	 * Your base's cash multiplier: rebirths 1-35 add +0.5x each and 36-45
-	 * +0.25x each (rebirth 45 is 21x), each finished mutation index +0.5x and
+	 * Your base's cash multiplier: rebirths 1-35 add +0.5x each, 36-54
+	 * +0.25x each and 55 +0.5x (rebirth 45 is 21x, 55 is 23.75x; 46-55 since
+	 * 2026-11-28), each finished mutation index +0.5x and
 	 * each friend in your server +0.5x (user, 2026-10-12). VIP doubles the
 	 * total (user, 2026-10-19: rebirth 45 + 4 indexes + VIP shows x46 on the
 	 * base). ASSUMED: friends are inside what VIP doubles.
 	 */
 	function baseMultiplier( profile ) {
 		var r = profile.rebirth;
-		var fromRebirth = r <= 35 ? 1 + 0.5 * r : 18.5 + 0.25 * ( r - 35 );
+		var fromRebirth = rebirthMultiplier( r );
 		return ( fromRebirth + 0.5 * profile.indexes.length + 0.5 * ( profile.friends || 0 ) ) * ( profile.vip ? 2 : 1 );
 	}
 
@@ -3642,7 +3645,7 @@
 	}
 
 	function rebirthMultiplier( r ) {
-		return r <= 35 ? 1 + 0.5 * r : 18.5 + 0.25 * ( r - 35 );
+		return r <= 35 ? 1 + 0.5 * r : 18.5 + 0.25 * ( Math.min( r, 54 ) - 35 ) + ( r >= 55 ? 0.5 : 0 );
 	}
 
 	/**
@@ -7826,7 +7829,7 @@
 					profile.rebirth = n;
 					profile.slots = baseSlots( n );
 				} );
-			numberRow( 'Fishing Skill', 'Fills in What can I catch? for you', profile.skill || 0, 0, 500, function ( n ) {
+			numberRow( 'Fishing Skill', 'Fills in What can I catch? for you', profile.skill || 0, 0, SKILL_MAX, function ( n ) {
 				profile.skill = n;
 			} );
 			var idx = el( 'div', 'ffb-base-row ffb-base-row-block' );
@@ -8430,6 +8433,10 @@
 		var rods = Array.isArray( data.rods ) && data.rods.length ? data.rods : [ { n: 'Basic Rod (no luck)', luck: 1 } ];
 		var potions = Array.isArray( data.potions ) && data.potions.length ? data.potions : [ { n: 'No potion', luck: 1 } ];
 		var max = data.maxSkill || 500;
+		// the game's top level can be above the highest one with known
+		// chances (650 vs 500 since 2026-11-28): past that, the odds stay at
+		// the last known level and the note says so
+		var cap = Math.max( max, data.skillCap || max );
 		var state = { skill: 0, pond: 'base', rod: 0, potion: 0, server: 0, event: 0, boost: 0, golden: 0 };
 
 		var root = el( 'div', 'ffb-catch-calc' );
@@ -8439,16 +8446,16 @@
 		var skillInput = el( 'input', 'ffb-trade-input ffb-catch-skill' );
 		skillInput.type = 'number';
 		skillInput.min = '0';
-		skillInput.max = String( max );
+		skillInput.max = String( cap );
 		skillInput.step = '1';
 		skillInput.setAttribute( 'inputmode', 'numeric' );
 		skillInput.value = '0';
 		skillInput.addEventListener( 'input', function () {
 			var n = parseInt( skillInput.value, 10 );
-			state.skill = isFinite( n ) ? Math.max( 0, Math.min( max, n ) ) : 0;
+			state.skill = isFinite( n ) ? Math.max( 0, Math.min( cap, n ) ) : 0;
 			refresh();
 		} );
-		controls.appendChild( field( id + '-skill', 'Fishing Skill (0-' + max + ')', skillInput, 'ffb-catch-field' ).node );
+		controls.appendChild( field( id + '-skill', 'Fishing Skill (0-' + cap + ')', skillInput, 'ffb-catch-field' ).node );
 		// your saved Fishing Skill fills this in; changing it here only changes
 		// this page until you save it (user, 2026-10-23)
 		// the same store as My Collection's stats: the browser here, the
@@ -8463,7 +8470,7 @@
 		}
 		function savedSkill() {
 			var p = savedProfile();
-			return typeof p.skill === 'number' && p.skill >= 0 && p.skill <= max ? p.skill : null;
+			return typeof p.skill === 'number' && p.skill >= 0 && p.skill <= cap ? p.skill : null;
 		}
 		var statsBar = el( 'div', 'ffb-catch-stats' );
 		statsBar.hidden = !profileStore || profileStore.kind === 'none' || profileStore.kind === 'signin';
@@ -8684,7 +8691,9 @@
 			// much higher: King's Rod at 500 = skill 502 (user, 2026-10-20)
 			var lv = Number( rods[ state.rod ].lv ) || 0;
 			var skill = state.skill + lv;
-			base = baseCatchOdds( data, skill );
+			// past the known levels: no estimate, the last known chances
+			var unknown = state.skill > max;
+			base = baseCatchOdds( data, unknown ? max : skill );
 			odds = applyLuck( base.odds, t );
 
 			clear( luckLine );
@@ -8718,7 +8727,7 @@
 				head.appendChild( el( 'span', 'ffb-catch-name', r[ 0 ] ) );
 				if ( base.skill < unlock ) {
 					line.className += ' ffb-catch-row-locked';
-					head.appendChild( el( 'span', 'ffb-catch-pct ffb-catch-lock', 'unlocks at skill ' + unlock ) );
+					head.appendChild( el( 'span', 'ffb-catch-pct ffb-catch-lock', unknown && state.skill >= unlock ? 'chance not known yet' : 'unlocks at skill ' + unlock ) );
 					line.appendChild( head );
 					bars.appendChild( line );
 					return;
@@ -8741,7 +8750,16 @@
 				bars.appendChild( line );
 			} );
 
-			if ( base.exact ) {
+			if ( unknown ) {
+				var later = ( data.rarities || [] ).filter( function ( r ) {
+					return r[ 2 ] > max && r[ 2 ] <= cap;
+				} ).map( function ( r ) {
+					return r[ 0 ] + 's from skill ' + r[ 2 ];
+				} );
+				note.textContent = 'Past skill ' + max + ' the chances aren’t known yet, so these are the chances at skill ' + max + '.' +
+					( later.length ? ' New past ' + max + ': ' + later.join( ', ' ) + '.' : '' );
+				note.className = 'ffb-catch-note ffb-catch-approx';
+			} else if ( base.exact ) {
 				note.textContent = 'Base chances measured in game at skill ' + base.skill + '.';
 				note.className = 'ffb-catch-note';
 			} else if ( base.beyond ) {
