@@ -945,6 +945,14 @@
 		result.appendChild( ceilOut );
 		result.appendChild( costOut );
 		result.appendChild( fullCostOut );
+		// ---- at level 200: what to save before evolving, so the next
+		// evolution climbs straight back to what it earns now (user, 2026-11-28)
+		// two figures (user, 2026-11-29): the level the next evolution
+		// catches up at, with its $/s, then what that climb costs
+		var evoMatchOut = el( 'div', 'ffb-calc-figure ffb-v2-evomatch' );
+		var evoWaitOut = el( 'div', 'ffb-calc-figure ffb-v2-cost ffb-v2-evowait' );
+		result.appendChild( evoMatchOut );
+		result.appendChild( evoWaitOut );
 
 		// ---- cost to reach any evolution and level, from where this is set;
 		// the last target is remembered (user, 2026-10-09)
@@ -1088,6 +1096,28 @@
 			renderCash();
 		} );
 
+		/**
+		 * At level 200 with an evolution left: the level the next evolution
+		 * has to climb back to before it earns what this one earns now, and
+		 * what that climb costs. Evolving with less leaves it earning less.
+		 */
+		function renderEvoWait() {
+			clear( evoMatchOut );
+			clear( evoWaitOut );
+			var cc = evoWaitAt( data, data.base, totalFor, evoOf, state.evolution, state.level );
+			evoMatchOut.hidden = evoWaitOut.hidden = !cc;
+			if ( !cc ) {
+				return;
+			}
+			var next = state.evolution + 1;
+			figure( evoMatchOut, 'Comparable $/s at Evo ' + next + ', level ' + cc.level, cc.matchRate, money( cc.matchRate ) + '/s' );
+			evoMatchOut.firstChild.title = 'Evolving starts it again at level 1 (' + money( cc.startRate ) + '/s). Level ' + cc.level +
+				' is the first level where Evo ' + next + ' earns at least what it earns now.';
+			costFigure( evoWaitOut, 'Cost to reach Evo ' + next + ', level ' + cc.level, cc.cost, null, '' );
+			evoWaitOut.firstChild.title = 'What it costs to get Evo ' + next + ' from level 1 back to level ' + cc.level +
+				'. Evolve once you have this much and buy the levels straight away, so it never earns less than now.';
+		}
+
 		function renderCash() {
 			clear( cashOut );
 			// fully evolved: nothing left to evolve into, so the section goes
@@ -1112,6 +1142,7 @@
 				return income( data.base, totalFor( e ), L, data );
 			};
 			var r = cashClimb( price, data.maxLevel, data.maxEvolution, state.evolution, state.level, cash, cashEvolve );
+			var behind = r.evo > state.evolution && rateAt( r.evo, r.level ) < rateAt( state.evolution, state.level );
 			if ( r.evo === state.evolution && r.level === state.level ) {
 				cashOut.appendChild( el( 'span', 'ffb-base-small ffb-base-block', r.next === null ? 'Nothing left to buy at this evolution.' :
 					'Not enough for the next level yet: it costs ' + money( r.next ) + '.' ) );
@@ -1129,6 +1160,10 @@
 			}
 			facts.appendChild( el( 'li', null, 'Earns ' + money( rateAt( state.evolution, state.level ) ) + '/s now → ' +
 				money( rateAt( r.evo, r.level ) ) + '/s, before your base’s multiplier' ) );
+			if ( behind ) {
+				facts.appendChild( el( 'li', 'ffb-v2-cash-warn', 'That’s less than it earns now: evolving with this much leaves it earning less. ' +
+					'Wait until you can buy it back to at least the level it needs to catch up (see Cost to reach, above).' ) );
+			}
 			if ( !cashEvolve && r.level >= data.maxLevel && r.evo < data.maxEvolution ) {
 				var more = cashClimb( price, data.maxLevel, data.maxEvolution, r.evo, r.level, r.left, true );
 				facts.appendChild( el( 'li', 'ffb-base-muted', 'Level ' + data.maxLevel + ' with cash to spare. Evolving is free but starts again at level 1, ' +
@@ -1419,13 +1454,13 @@
 			// already there, it shows fully upgraded instead (user, 2026-11-21)
 			if ( state.evolution > 0 || state.level > 1 ) {
 				var start = income( data.base, totalFor( 0 ), 1, data );
-				figure( ceilOut, 'Earns at Lv 1, unevolved', start, money( start ) + '/s' );
-				ceilOut.firstChild.title = 'What it earns each second while placed in your base, at level 1 and unevolved (same mutation and traits).';
+				figure( ceilOut, 'Earns at unevolved, level 1', start, money( start ) + '/s' );
+				ceilOut.firstChild.title = 'What it earns each second while placed in your base, unevolved, at level 1 (same mutation and traits).';
 			} else {
 				// "earns" + the /s on the figure says per second; the tooltip says
 				// it has to be placed (user, 2026-11-23)
-				figure( ceilOut, 'Earns when maxed (Lv ' + data.maxLevel + ', Evo ' + data.evolutions.length + ')', ceil, money( ceil ) + '/s' );
-				ceilOut.firstChild.title = 'What it earns each second while placed in your base, at level ' + data.maxLevel + ' and Evo ' + data.evolutions.length + '.';
+				figure( ceilOut, 'Earns when maxed (Evo ' + data.evolutions.length + ', Lv ' + data.maxLevel + ')', ceil, money( ceil ) + '/s' );
+				ceilOut.firstChild.title = 'What it earns each second while placed in your base, at Evo ' + data.evolutions.length + ' and level ' + data.maxLevel + '.';
 			}
 
 			// what the climb still costs: the next step (to level 200, or at
@@ -1444,6 +1479,7 @@
 				cc && cc.next.cost, cc ? ( done ? 'Already fully upgraded' : null ) : 'Not known yet', '' );
 			// fully upgraded: no upgrade cost to show (user, 2026-11-23)
 			costOut.hidden = !!done;
+			renderEvoWait();
 			renderTarget();
 			renderCash();
 			// once the next step already ends at Evo 7, level 200, the same figure twice says nothing
@@ -1451,7 +1487,7 @@
 			if ( fullCostOut.hidden ) {
 				clear( fullCostOut );
 			} else {
-				costFigure( fullCostOut, 'Cost to max (Lv ' + data.maxLevel + ', Evo ' + data.maxEvolution + ')',
+				costFigure( fullCostOut, 'Cost to max (Evo ' + data.maxEvolution + ', Lv ' + data.maxLevel + ')',
 					// no note under it: the label says it all (user, 2026-11-21)
 					cc && cc.toFull, cc ? null : 'Not known yet', '' );
 			}
@@ -4079,6 +4115,30 @@
 	 * bought AT level L. With evolve, a brainrot at the top level evolves
 	 * (free, back to level 1) and keeps climbing.
 	 */
+	/**
+	 * Evolving at the top level is free but starts again at level 1. The
+	 * level the next evolution needs to earn at least what this one earns
+	 * now, and the cost of climbing there (user, 2026-11-28). null when
+	 * not at the top level, fully evolved, or the income isn't known.
+	 * totalFor( e ) is the full multiplier at evolution e; evoOf( e ) the
+	 * evolution's multiplier. { level, cost, nowRate, startRate }
+	 */
+	function evoWaitAt( d, base, totalFor, evoOf, evo, level ) {
+		if ( base === null || base === undefined || level < d.maxLevel || evo >= d.maxEvolution ) {
+			return null;
+		}
+		var nowRate = income( base, totalFor( evo ), d.maxLevel, d );
+		var strength = base * totalFor( 0 ) * evoPrice( evoOf( evo + 1 ) );
+		var cost = 0;
+		var L = 1;
+		while ( L < d.maxLevel && income( base, totalFor( evo + 1 ), L, d ) < nowRate * ( 1 - 1e-9 ) ) {
+			cost += strength * priceCurve( d, L );
+			L++;
+		}
+		return { level: L, cost: cost, nowRate: nowRate, matchRate: income( base, totalFor( evo + 1 ), L, d ),
+			startRate: income( base, totalFor( evo + 1 ), 1, d ) };
+	}
+
 	function cashClimb( price, maxLevel, maxEvo, evo, level, cash, evolve ) {
 		var spent = 0;
 		var p;
@@ -9201,6 +9261,7 @@
 			planSteps: planSteps,
 			spendPlan: spendPlan,
 			cashClimb: cashClimb,
+			evoWaitAt: evoWaitAt,
 			playTime: playTime,
 			roundHalfEven: roundHalfEven,
 			money: money,

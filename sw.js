@@ -2,8 +2,8 @@
 // Keeps the calculator page itself working without a signal. The figures
 // come from the wiki; app.js keeps the last ones it got for offline use.
 'use strict';
-var CACHE = 'ffb-calc-d404676bbd';
-var SHELL = ["./", "index.html", "app.js?v=6a0b0a4f26", "calc.js?v=13df6b9302", "calc.css?v=13df6b9302", "site.css?v=c52590ba1f", "game.css?v=19927e46e3", "fuze.js?v=1f4f84a266", "nav.js?v=287395b35d", "craft.js?v=35ee044b90", "craft.css?v=4dd206c3aa", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "admin-base.png"];
+var CACHE = 'ffb-calc-7d47ae5518';
+var SHELL = ["./", "index.html", "app.js?v=04c44dd8fa", "calc.js?v=15fad62599", "calc.css?v=15fad62599", "site.css?v=c52590ba1f", "game.css?v=19927e46e3", "fuze.js?v=1f4f84a266", "nav.js?v=287395b35d", "craft.js?v=35ee044b90", "craft.css?v=4dd206c3aa", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "admin-base.png"];
 
 self.addEventListener( 'install', function ( e ) {
 	e.waitUntil( caches.open( CACHE ).then( function ( c ) {
