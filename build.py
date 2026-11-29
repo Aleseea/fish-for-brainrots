@@ -81,7 +81,7 @@ import json
 shell = ['./', 'index.html', 'app.js?v=%s' % app_ver, 'calc.js?v=%s' % ver, 'calc.css?v=%s' % ver,
          'site.css?v=%s' % css_ver, 'game.css?v=%s' % stamped['game.css'], 'fuze.js?v=%s' % stamped['fuze.js'],
          'nav.js?v=%s' % stamped['nav.js'], 'craft.js?v=%s' % stamped['craft.js'], 'craft.css?v=%s' % stamped['craft.css'],
-         'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']
+         'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'admin-base.png']
 sw_ver = hashlib.sha256(' '.join(shell).encode()).hexdigest()[:10]
 tpl = open(os.path.join(HERE, 'sw.template.js')).read()
 open(os.path.join(HERE, 'sw.js'), 'w').write(tpl.replace('@@VERSION@@', sw_ver).replace('@@SHELL@@', json.dumps(shell)))

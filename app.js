@@ -672,8 +672,14 @@
 			return x.mini;
 		} ), abuse, now );
 		renderPond( all.filter( isPond )[ 0 ] || null, abuse, now );
+		// the Admin Base moves up beside the mutation from 5 minutes before it
+		// opens until it closes (user, 2026-11-26), and leaves the list
+		var baseHead = all.filter( function ( x ) {
+			return x.base && x.when.getTime() - now.getTime() <= BASE_HEAD * 60000 && now < x.ends;
+		} )[ 0 ] || null;
+		renderBase( baseHead, now );
 		var items = all.filter( function ( x ) {
-			return !x.mini && !isPond( x ) && x !== abuse;
+			return !x.mini && !isPond( x ) && x !== abuse && x !== baseHead;
 		} );
 		box.textContent = '';
 		if ( !items.length ) {
@@ -841,6 +847,52 @@
 		}
 		card.appendChild( tzNote( now ) );
 	}
+	/**
+	 * The Admin Base in the header (user, 2026-11-26): its icon beside the
+	 * mutation, faded with a countdown for the 5 minutes before it opens (the
+	 * game warns 5 minutes ahead too), then with the time left while it's
+	 * open. Tapping it opens a card with the times.
+	 */
+	var BASE_HEAD = 5;
+	function renderBase( x, now ) {
+		var btn = document.getElementById( 'base-btn' );
+		var card = document.getElementById( 'base-card' );
+		btn.hidden = !x;
+		if ( !x ) {
+			card.hidden = true;
+			btn.setAttribute( 'aria-expanded', 'false' );
+			return;
+		}
+		var live = x.when.getTime() <= now.getTime() + 30000;
+		var left = ( live ? countdown( x.ends, now ) : countdown( x.when, now ) ).replace( /^in /, '' );
+		btn.className = 'site-mutbtn site-basebtn' + ( live ? '' : ' site-mutbtn-next' );
+		btn.textContent = '';
+		var img = el( 'img', 'site-mutbtn-icon' );
+		img.src = 'admin-base.png';
+		img.alt = '';
+		btn.appendChild( img );
+		btn.appendChild( el( 'span', 'site-mutbtn-when', left ) );
+		btn.setAttribute( 'aria-label', live ? 'Admin Base open now, ' + left + ' left' : 'Admin Base opens in ' + left );
+		card.textContent = '';
+		card.appendChild( el( 'div', 'site-upcoming-title', live ? 'Admin Base · open now' : 'Admin Base · opening soon' ) );
+		var row = el( 'div', 'site-mut-row' );
+		var big = el( 'img', 'site-mut-big' );
+		big.src = 'admin-base.png';
+		big.alt = '';
+		row.appendChild( big );
+		var t = el( 'div', 'site-mut-text' );
+		t.appendChild( el( 'strong', null, 'Admin Base' ) );
+		t.appendChild( el( 'span', 'site-upcoming-when', live ?
+			( x.exact ? clock( x.when ) + ' to ' + clock( x.ends ) + ' · ' + left + ' left' : baseText( x, now ) ) :
+			'opens ' + clock( x.when ) + ' · in ' + left ) );
+		row.appendChild( t );
+		card.appendChild( row );
+		card.appendChild( el( 'p', 'site-mut-note', 'Free brainrots to grab and carry to your base. Empty spaces refill every 2 minutes.' ) );
+		var more = el( 'a', 'site-upcoming-more', 'How the Admin Base works' );
+		more.href = WIKI + '/wiki/' + encodeURIComponent( ( HUB + ' - Events' ).replace( / /g, '_' ) ) + '#Admin_Base';
+		card.appendChild( more );
+		card.appendChild( tzNote( now ) );
+	}
 	function tzNote( now ) {
 		var z = zoneName( now );
 		return el( 'p', 'site-mut-note site-tz-note', 'Times are in your time zone' + ( z ? ' (' + z + ')' : '' ) + '.' );
@@ -938,7 +990,7 @@
 	}
 
 	// the cards: one open at a time; a tap anywhere else or Escape closes it
-	var CARDS = { banner: 'upcoming', 'mut-btn': 'mut-card', 'pond-now': 'pond-card', 'pond-float': 'pond-card' };
+	var CARDS = { banner: 'upcoming', 'base-btn': 'base-card', 'mut-btn': 'mut-card', 'pond-now': 'pond-card', 'pond-float': 'pond-card' };
 	function openCard( id ) {
 		Object.keys( CARDS ).forEach( function ( b ) {
 			var open = CARDS[ b ] === id;

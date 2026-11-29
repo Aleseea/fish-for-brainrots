@@ -2469,6 +2469,9 @@ html.game .site-head { z-index: 30; }
 .site-mut-wrap {
 	position: relative;
 	flex-shrink: 0;
+	display: flex;
+	align-items: flex-start;
+	gap: 8px; /* the Admin Base's icon sits left of the mutation's */
 }
 .site-mutbtn {
 	position: relative;
