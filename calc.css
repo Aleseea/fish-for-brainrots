@@ -147,6 +147,14 @@
 	}
 }
 
+
+/* "Every brainrot by rarity" chart (Module:Brainrot rarityStrip): the hover card
+   on each dot is hidden inline and shown here; the hovered dot comes to the front */
+.ffb-strip-pt:hover { z-index: 10 !important; }
+.ffb-strip-pt:hover .ffb-strip-tip,
+.ffb-strip-pt:focus-within .ffb-strip-tip { display: block !important; }
+.ffb-strip-tip .ffb-rar { display: inline-block; }
+
 /* =======================================================================
    Trade calculator
    -----------------------------------------------------------------------

@@ -3432,3 +3432,15 @@ html.game .ffb-v2-quick .ffb-calc-reset:disabled {
 	box-shadow: none;
 	transform: none;
 }
+
+/* "Every brainrot by rarity" fold under the Value calculator (app.js addStripFold;
+   the chart itself is the wiki's Module:Brainrot rarityStrip, inline-styled) */
+.ffb-strip-body { margin: 0 12px 12px; }
+.ffb-strip-note { margin: 0 0 4px; font-size: 13px; opacity: 0.8; }
+.ffb-strip-body .ffb-strip-dot { cursor: pointer; }
+.ffb-strip-body .ffb-strip-dot.ffb-strip-mine {
+	transform: scale(1.6);
+	z-index: 2;
+	border: 2px solid #fff !important;
+	box-shadow: 0 0 0 2px #000, 0 0 8px 2px rgba(255, 255, 255, 0.6) !important;
+}

@@ -122,6 +122,107 @@
 		moreLink( chosen );
 	}
 
+	/**
+	 * "Every brainrot by rarity" (the wiki's Module:Brainrot rarityStrip chart)
+	 * in a fold under the Value calculator, like its "Who earns the same" fold
+	 * (user, 2026-12-04). Fetched the first time it's opened; the brainrot on the
+	 * Value tab is the big dot, and tapping a dot loads that brainrot.
+	 */
+	var stripBody = null;
+	function markStrip( name ) {
+		if ( !stripBody ) {
+			return;
+		}
+		Array.prototype.forEach.call( stripBody.querySelectorAll( '.ffb-strip-dot' ), function ( d ) {
+			d.classList.toggle( 'ffb-strip-mine', d.getAttribute( 'data-name' ) === name );
+		} );
+	}
+	function addStripFold() {
+		var slot = document.getElementById( 'slot-value' );
+		if ( !slot || document.querySelector( '.ffb-strip-fold' ) ) {
+			return;
+		}
+		var fold = document.createElement( 'details' );
+		fold.className = 'ffb-same-fold ffb-strip-fold';
+		var sum = document.createElement( 'summary' );
+		sum.className = 'ffb-same-fold-sum';
+		sum.textContent = 'Every brainrot by rarity';
+		fold.appendChild( sum );
+		stripBody = document.createElement( 'div' );
+		stripBody.className = 'ffb-strip-body';
+		fold.appendChild( stripBody );
+		slot.parentNode.insertBefore( fold, slot.nextSibling );
+		var loaded = false;
+		function load() {
+			if ( loaded ) {
+				return;
+			}
+			loaded = true;
+			stripBody.textContent = 'Loading…';
+			getHtml( '{{#invoke:Brainrot|rarityStrip}}' ).then( function ( html ) {
+				// Fandom serves a placeholder picture unless no referrer is sent (as
+				// elsewhere on this site), so the hover cards' pictures get that set
+				// before they go into the page
+				var tpl = document.createElement( 'template' );
+				tpl.innerHTML = html;
+				Array.prototype.forEach.call( tpl.content.querySelectorAll( 'img' ), function ( img ) {
+					img.referrerPolicy = 'no-referrer';
+					img.setAttribute( 'referrerpolicy', 'no-referrer' );
+					// and the address calc.js uses (?nr=4, past a placeholder the browser
+					// may have cached), at twice the shown size for sharp screens. A new
+					// size can fail while Fandom makes it, so one retry.
+					var src = ( img.getAttribute( 'src' ) || '' ).split( '/revision/' )[ 0 ];
+					if ( /^https:\/\/static\.wikia\.nocookie\.net\//.test( src ) ) {
+						img.removeAttribute( 'srcset' );
+						img.setAttribute( 'src', src + '/revision/latest/scale-to-width-down/96?nr=4' );
+						img.addEventListener( 'error', function retry() {
+							img.removeEventListener( 'error', retry );
+							setTimeout( function () {
+								img.setAttribute( 'src', src + '/revision/latest/scale-to-width-down/96?nr=4&r=1' );
+							}, 2000 );
+						} );
+					}
+				} );
+				stripBody.innerHTML = '<p class="ffb-strip-note">Each dot is one brainrot at its base income, ' +
+					'with one column per rarity. Tap a dot to load it.</p>';
+				stripBody.appendChild( tpl.content );
+				markStrip( chosen );
+			} ).catch( function () {
+				loaded = false;
+				stripBody.textContent = 'The chart didn\'t load. Close and open this to try again.';
+			} );
+		}
+		try { fold.open = localStorage.getItem( 'ffb-strip-open' ) === '1'; } catch ( e ) {}
+		if ( fold.open ) {
+			load();
+		}
+		fold.addEventListener( 'toggle', function () {
+			try { localStorage.setItem( 'ffb-strip-open', fold.open ? '1' : '0' ); } catch ( e ) {}
+			if ( fold.open ) {
+				load();
+			}
+		} );
+		// a dot is a link to its wiki page; here it loads the brainrot instead
+		stripBody.addEventListener( 'click', function ( e ) {
+			var dot = e.target.closest && e.target.closest( '.ffb-strip-dot' );
+			var link = e.target.closest && e.target.closest( 'a' );
+			if ( !dot && link && stripBody.contains( link ) ) {
+				dot = link.querySelector( '.ffb-strip-dot' );
+			}
+			if ( !dot ) {
+				return;
+			}
+			e.preventDefault();
+			var name = dot.getAttribute( 'data-name' );
+			if ( pickerInput ) {
+				pickerInput.value = name;
+			}
+			switchTo( name, true );
+			markStrip( name );
+			slot.scrollIntoView( { behavior: 'smooth', block: 'start' } );
+		} );
+	}
+
 	function moreLink( name ) {
 		var more = document.getElementById( 'value-more' );
 		var a = document.createElement( 'a' );
@@ -171,6 +272,7 @@
 			placePicker( fresh );
 			old.parentNode.replaceChild( fresh, old );
 			moreLink( name );
+			markStrip( name );
 		} ).catch( function () {
 			location.href = url;
 		} );
@@ -248,7 +350,7 @@
 
 	function loadScript() {
 		var s = document.createElement( 'script' );
-		s.src = 'calc.js?v=15fad62599';
+		s.src = 'calc.js?v=f7ea528e91';
 		s.onload = function () {
 			usePicker();
 			// the Fuze page builds from the same figures, with calc.js's picker
@@ -364,6 +466,7 @@
 			document.getElementById( 'slot-value' ).textContent =
 				chosen + ' has no measured base yet, so it can\'t be calculated.';
 		}
+		addStripFold();
 		status( offlineAt ? 'Offline · figures from ' + new Date( offlineAt ).toLocaleString( [], {
 			month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
 		} ) : '' );

@@ -3251,7 +3251,8 @@
 	var SUFFIX_NAMES = {
 		K: 'thousand', M: 'million', B: 'billion', T: 'trillion', Qa: 'quadrillion',
 		Qi: 'quintillion', Sx: 'sextillion', Sp: 'septillion', Oc: 'octillion',
-		No: 'nonillion', Dc: 'decillion', Ud: 'undecillion'
+		No: 'nonillion', Dc: 'decillion', Ud: 'undecillion', Dd: 'duodecillion',
+		Td: 'tredecillion', Qad: 'quattuordecillion'
 	};
 	function suffixRows() {
 		return SUFFIXES.slice().reverse().map( function ( u ) {
