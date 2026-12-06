@@ -350,7 +350,7 @@
 
 	function loadScript() {
 		var s = document.createElement( 'script' );
-		s.src = 'calc.js?v=5ca863be67';
+		s.src = 'calc.js?v=df8e0d0a01';
 		s.onload = function () {
 			usePicker();
 			// the Fuze page builds from the same figures, with calc.js's picker
@@ -856,7 +856,7 @@
 			var img = el( 'img', cls );
 			img.referrerPolicy = 'no-referrer';
 			img.setAttribute( 'referrerpolicy', 'no-referrer' );
-			img.src = 'https://static.wikia.nocookie.net/fortnite-creator-islands/images/' + path + '/revision/latest/scale-to-width-down/80?nr=4';
+			img.src = window.ffbIconUrl( path, 80 ); // the site's own copy when it has one (icons.js)
 			img.alt = '';
 			return img;
 		}
@@ -1201,7 +1201,7 @@
 			// Fandom serves a placeholder picture instead unless no referrer is sent (as in calc.js)
 			img.referrerPolicy = 'no-referrer';
 			img.setAttribute( 'referrerpolicy', 'no-referrer' );
-			img.src = 'https://static.wikia.nocookie.net/fortnite-creator-islands/images/' + path + '/revision/latest/scale-to-width-down/40?nr=4'; // as calc.js: past the year-long cached black-backed icons
+			img.src = window.ffbIconUrl( path, 40 ); // the site's own copy when it has one (icons.js); else as calc.js
 			img.alt = withName ? '' : name;
 			img.title = name;
 			span.appendChild( img );

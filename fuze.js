@@ -204,11 +204,10 @@ window.ffbFuzeStart = function () {
 	function slotsKey( slots ) {
 		return slots.map( function ( s ) { return s.name + ':' + s.traits.filter( Boolean ).slice().sort().join( '+' ); } ).sort().join( '|' );
 	}
-	// pictures come from the wiki, like the calculators' (calc.js safeIconUrl)
+	// pictures: the site's own copy when it has one, else the wiki's (icons.js)
 	var ICONS = {
 		get: function ( path ) {
-			return typeof path === 'string' && /^[0-9a-f]\/[0-9a-f]{2}\/[A-Za-z0-9_&.,()'+-]+\.png$/.test( path ) ?
-				'https://static.wikia.nocookie.net/fortnite-creator-islands/images/' + path + '/revision/latest/scale-to-width-down/80?nr=4' : null;
+			return window.ffbIconUrl( path, 80 ); // the site's own copy when it has one (icons.js)
 		}
 	};
 

@@ -427,7 +427,7 @@ var CraftEngine = ( function () {
 		i.alt = '';
 		i.className = cls || 'mk-craft-pic';
 		i.width = i.height = size;
-		if ( path ) { i.src = 'https://static.wikia.nocookie.net/fortnite-creator-islands/images/' + path + '/revision/latest/scale-to-width-down/' + ( size > 60 ? 160 : 80 ) + '?nr=4'; }
+		if ( path ) { i.src = window.ffbIconUrl( path, size > 60 ? 160 : 80 ) || ''; }
 		return i;
 	}
 	function tierBadge( t ) {

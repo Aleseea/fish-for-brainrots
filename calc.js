@@ -4515,7 +4515,7 @@
 	 */
 	function safeIconUrl( path ) {
 		return typeof path === 'string' && /^[0-9a-f]\/[0-9a-f]{2}\/[A-Za-z0-9_&.,()'+-]+\.png$/.test( path ) ?
-			'https://static.wikia.nocookie.net/fortnite-creator-islands/images/' + path + '/revision/latest/scale-to-width-down/40?nr=4' : null;
+			( window.ffbIconUrl ? window.ffbIconUrl( path, 40 ) : 'https://static.wikia.nocookie.net/fortnite-creator-islands/images/' + path + '/revision/latest/scale-to-width-down/40?nr=4' ) : null;
 	}
 
 	/**
