@@ -4,10 +4,24 @@
 'use strict';
 var CACHE = 'ffb-calc-@@VERSION@@';
 var SHELL = @@SHELL@@;
+// Pictures keep their own cache across updates. Each link carries its file's hash
+// (build.py), so a link only changes when that picture does: an update downloads
+// just the new or changed pictures and keeps the rest.
+var IMAGE_CACHE = 'ffb-img';
+var IMAGES = @@IMAGES@@;
 
 self.addEventListener( 'install', function ( e ) {
 	e.waitUntil( caches.open( CACHE ).then( function ( c ) {
 		return c.addAll( SHELL );
+	} ).then( function () {
+		return caches.open( IMAGE_CACHE );
+	} ).then( function ( c ) {
+		// only the pictures this phone doesn't have yet
+		return Promise.all( IMAGES.map( function ( u ) {
+			return c.match( u ).then( function ( hit ) {
+				return hit || c.add( u );
+			} );
+		} ) );
 	} ).then( function () {
 		return self.skipWaiting();
 	} ) );
@@ -20,6 +34,17 @@ self.addEventListener( 'activate', function ( e ) {
 		} ).map( function ( k ) {
 			return caches.delete( k );
 		} ) );
+	} ).then( function () {
+		// drop pictures this version no longer uses (old versions of changed ones)
+		return caches.open( IMAGE_CACHE ).then( function ( c ) {
+			var keep = {};
+			IMAGES.forEach( function ( u ) { keep[ new URL( u, self.location ).href ] = true; } );
+			return c.keys().then( function ( reqs ) {
+				return Promise.all( reqs.filter( function ( r ) { return !keep[ r.url ]; } ).map( function ( r ) {
+					return c.delete( r );
+				} ) );
+			} );
+		} );
 	} ).then( function () {
 		return self.clients.claim();
 	} ) );
@@ -48,7 +73,7 @@ self.addEventListener( 'fetch', function ( e ) {
 		} ) );
 		return;
 	}
-	// versioned files never change: the saved copy first
+	// versioned files and pictures never change: the saved copy first (any cache)
 	e.respondWith( caches.match( req ).then( function ( hit ) {
 		return hit || fetch( req );
 	} ) );

@@ -2,12 +2,26 @@
 // Keeps the calculator page itself working without a signal. The figures
 // come from the wiki; app.js keeps the last ones it got for offline use.
 'use strict';
-var CACHE = 'ffb-calc-d63a691568';
-var SHELL = ["./", "index.html", "app.js?v=87e4b7c037", "calc.js?v=df8e0d0a01", "calc.css?v=df8e0d0a01", "site.css?v=c52590ba1f", "game.css?v=76ca9b1aea", "fuze.js?v=89d18ce152", "nav.js?v=287395b35d", "craft.js?v=4f61958245", "craft.css?v=4dd206c3aa", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "admin-base.png", "brainrot-sprite.webp", "icons.js?v=209ca7b85f", "icons/Fish_for_Brainrots_evolution_1.png", "icons/Fish_for_Brainrots_evolution_10.png", "icons/Fish_for_Brainrots_evolution_2.png", "icons/Fish_for_Brainrots_evolution_3.png", "icons/Fish_for_Brainrots_evolution_4.png", "icons/Fish_for_Brainrots_evolution_5.png", "icons/Fish_for_Brainrots_evolution_6.png", "icons/Fish_for_Brainrots_evolution_7.png", "icons/Fish_for_Brainrots_evolution_8.png", "icons/Fish_for_Brainrots_evolution_9.png", "icons/Fish_for_Brainrots_mutation_-_Atlantis.png", "icons/Fish_for_Brainrots_mutation_-_Aurora.png", "icons/Fish_for_Brainrots_mutation_-_Candy.png", "icons/Fish_for_Brainrots_mutation_-_Crystal.png", "icons/Fish_for_Brainrots_mutation_-_Cyber.png", "icons/Fish_for_Brainrots_mutation_-_Darkness.png", "icons/Fish_for_Brainrots_mutation_-_Diamond.png", "icons/Fish_for_Brainrots_mutation_-_Eclipse.png", "icons/Fish_for_Brainrots_mutation_-_Egypt.png", "icons/Fish_for_Brainrots_mutation_-_Fire_%26_Ice.png", "icons/Fish_for_Brainrots_mutation_-_Galaxy.png", "icons/Fish_for_Brainrots_mutation_-_Ghost.png", "icons/Fish_for_Brainrots_mutation_-_Gold.png", "icons/Fish_for_Brainrots_mutation_-_Halloween.png", "icons/Fish_for_Brainrots_mutation_-_Heaven.png", "icons/Fish_for_Brainrots_mutation_-_Hero.png", "icons/Fish_for_Brainrots_mutation_-_Party.png", "icons/Fish_for_Brainrots_mutation_-_Pirate.png", "icons/Fish_for_Brainrots_mutation_-_Primal.png", "icons/Fish_for_Brainrots_mutation_-_Rainbow.png", "icons/Fish_for_Brainrots_mutation_-_Ruby.png", "icons/Fish_for_Brainrots_mutation_-_Samurai.png", "icons/Fish_for_Brainrots_mutation_-_Shadow.png", "icons/Fish_for_Brainrots_mutation_-_Storm.png", "icons/Fish_for_Brainrots_mutation_-_Toxic.png", "icons/Fish_for_Brainrots_mutation_-_Void.png", "icons/Fish_for_Brainrots_trait_-_Angel.png", "icons/Fish_for_Brainrots_trait_-_Atomic.png", "icons/Fish_for_Brainrots_trait_-_Bat.png", "icons/Fish_for_Brainrots_trait_-_Candy.png", "icons/Fish_for_Brainrots_trait_-_Evil.png", "icons/Fish_for_Brainrots_trait_-_Fire.png", "icons/Fish_for_Brainrots_trait_-_Ghost.png", "icons/Fish_for_Brainrots_trait_-_Gold_Digger.png", "icons/Fish_for_Brainrots_trait_-_Golden_Dice.png", "icons/Fish_for_Brainrots_trait_-_Heart.png", "icons/Fish_for_Brainrots_trait_-_Leaf.png", "icons/Fish_for_Brainrots_trait_-_Purple_Star.png", "icons/Fish_for_Brainrots_trait_-_Rich.png", "icons/Fish_for_Brainrots_trait_-_Skull.png", "icons/Fish_for_Brainrots_trait_-_Snow.png", "icons/Fish_for_Brainrots_trait_-_Tscha_Tscha.png"];
+var CACHE = 'ffb-calc-7f9e48adf4';
+var SHELL = ["./", "index.html", "app.js?v=87e4b7c037", "calc.js?v=df8e0d0a01", "calc.css?v=df8e0d0a01", "site.css?v=c52590ba1f", "game.css?v=00454593fa", "fuze.js?v=89d18ce152", "nav.js?v=287395b35d", "craft.js?v=4f61958245", "craft.css?v=4dd206c3aa", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "admin-base.png", "icons.js?v=9a8c814742"];
+// Pictures keep their own cache across updates. Each link carries its file's hash
+// (build.py), so a link only changes when that picture does: an update downloads
+// just the new or changed pictures and keeps the rest.
+var IMAGE_CACHE = 'ffb-img';
+var IMAGES = ["brainrot-sprite.webp?v=a8f8faa902", "icons/Fish_for_Brainrots_evolution_1.webp?v=1e5553cff2", "icons/Fish_for_Brainrots_evolution_10.webp?v=a0ae2ec656", "icons/Fish_for_Brainrots_evolution_2.webp?v=04b37d3fec", "icons/Fish_for_Brainrots_evolution_3.webp?v=e6f47da58c", "icons/Fish_for_Brainrots_evolution_4.webp?v=a822a984f1", "icons/Fish_for_Brainrots_evolution_5.webp?v=7076cd2ff7", "icons/Fish_for_Brainrots_evolution_6.webp?v=b941a8ec79", "icons/Fish_for_Brainrots_evolution_7.webp?v=332a4c7351", "icons/Fish_for_Brainrots_evolution_8.webp?v=5d14e95d82", "icons/Fish_for_Brainrots_evolution_9.webp?v=c69c0bd94f", "icons/Fish_for_Brainrots_mutation_-_Atlantis.webp?v=9b8c9aeaa6", "icons/Fish_for_Brainrots_mutation_-_Aurora.webp?v=4d0b0fa8cb", "icons/Fish_for_Brainrots_mutation_-_Candy.webp?v=b083624a3b", "icons/Fish_for_Brainrots_mutation_-_Crystal.webp?v=58cdd3c2fa", "icons/Fish_for_Brainrots_mutation_-_Cyber.webp?v=07be5842fa", "icons/Fish_for_Brainrots_mutation_-_Darkness.webp?v=9a3a312a16", "icons/Fish_for_Brainrots_mutation_-_Diamond.webp?v=d9c2206c95", "icons/Fish_for_Brainrots_mutation_-_Eclipse.webp?v=dcc53e574d", "icons/Fish_for_Brainrots_mutation_-_Egypt.webp?v=51678638fd", "icons/Fish_for_Brainrots_mutation_-_Fire_%26_Ice.webp?v=3f7197d4cb", "icons/Fish_for_Brainrots_mutation_-_Galaxy.webp?v=0c83a1f279", "icons/Fish_for_Brainrots_mutation_-_Ghost.webp?v=e81ad826d2", "icons/Fish_for_Brainrots_mutation_-_Gold.webp?v=9cb1ab6c06", "icons/Fish_for_Brainrots_mutation_-_Halloween.webp?v=a83158a20e", "icons/Fish_for_Brainrots_mutation_-_Heaven.webp?v=fdea8f4678", "icons/Fish_for_Brainrots_mutation_-_Hero.webp?v=30795e808f", "icons/Fish_for_Brainrots_mutation_-_Party.webp?v=f8db2dfae0", "icons/Fish_for_Brainrots_mutation_-_Pirate.webp?v=2270aca3de", "icons/Fish_for_Brainrots_mutation_-_Primal.webp?v=b142d6d0bb", "icons/Fish_for_Brainrots_mutation_-_Rainbow.webp?v=e04985dcbb", "icons/Fish_for_Brainrots_mutation_-_Ruby.webp?v=f67f49f70c", "icons/Fish_for_Brainrots_mutation_-_Samurai.webp?v=70c1ecdc4e", "icons/Fish_for_Brainrots_mutation_-_Shadow.webp?v=cb17f99ea8", "icons/Fish_for_Brainrots_mutation_-_Storm.webp?v=7b0ca3fe7b", "icons/Fish_for_Brainrots_mutation_-_Toxic.webp?v=d385012e9b", "icons/Fish_for_Brainrots_mutation_-_Void.webp?v=ee56f5f845", "icons/Fish_for_Brainrots_trait_-_Angel.webp?v=88f0d18ae7", "icons/Fish_for_Brainrots_trait_-_Atomic.webp?v=aefe21984c", "icons/Fish_for_Brainrots_trait_-_Bat.webp?v=9199154afa", "icons/Fish_for_Brainrots_trait_-_Candy.webp?v=99a677be9d", "icons/Fish_for_Brainrots_trait_-_Evil.webp?v=922df0b42b", "icons/Fish_for_Brainrots_trait_-_Fire.webp?v=dbf068aad4", "icons/Fish_for_Brainrots_trait_-_Ghost.webp?v=8b797665b8", "icons/Fish_for_Brainrots_trait_-_Gold_Digger.webp?v=b6563ab879", "icons/Fish_for_Brainrots_trait_-_Golden_Dice.webp?v=507f22c6f0", "icons/Fish_for_Brainrots_trait_-_Heart.webp?v=ddcd756f1f", "icons/Fish_for_Brainrots_trait_-_Leaf.webp?v=78a8d6193c", "icons/Fish_for_Brainrots_trait_-_Purple_Star.webp?v=ac0fa2f0fb", "icons/Fish_for_Brainrots_trait_-_Rich.webp?v=9f34d66fdc", "icons/Fish_for_Brainrots_trait_-_Skull.webp?v=bfc51468f2", "icons/Fish_for_Brainrots_trait_-_Snow.webp?v=7ce00ccea6", "icons/Fish_for_Brainrots_trait_-_Tscha_Tscha.webp?v=7e1a60f06f"];
 
 self.addEventListener( 'install', function ( e ) {
 	e.waitUntil( caches.open( CACHE ).then( function ( c ) {
 		return c.addAll( SHELL );
+	} ).then( function () {
+		return caches.open( IMAGE_CACHE );
+	} ).then( function ( c ) {
+		// only the pictures this phone doesn't have yet
+		return Promise.all( IMAGES.map( function ( u ) {
+			return c.match( u ).then( function ( hit ) {
+				return hit || c.add( u );
+			} );
+		} ) );
 	} ).then( function () {
 		return self.skipWaiting();
 	} ) );
@@ -20,6 +34,17 @@ self.addEventListener( 'activate', function ( e ) {
 		} ).map( function ( k ) {
 			return caches.delete( k );
 		} ) );
+	} ).then( function () {
+		// drop pictures this version no longer uses (old versions of changed ones)
+		return caches.open( IMAGE_CACHE ).then( function ( c ) {
+			var keep = {};
+			IMAGES.forEach( function ( u ) { keep[ new URL( u, self.location ).href ] = true; } );
+			return c.keys().then( function ( reqs ) {
+				return Promise.all( reqs.filter( function ( r ) { return !keep[ r.url ]; } ).map( function ( r ) {
+					return c.delete( r );
+				} ) );
+			} );
+		} );
 	} ).then( function () {
 		return self.clients.claim();
 	} ) );
@@ -48,7 +73,7 @@ self.addEventListener( 'fetch', function ( e ) {
 		} ) );
 		return;
 	}
-	// versioned files never change: the saved copy first
+	// versioned files and pictures never change: the saved copy first (any cache)
 	e.respondWith( caches.match( req ).then( function ( hit ) {
 		return hit || fetch( req );
 	} ) );

@@ -3440,7 +3440,7 @@ html.game .ffb-v2-quick .ffb-calc-reset:disabled {
 .ffb-strip-body .ffb-strip-dot { cursor: pointer; }
 /* the hover cards' pictures: the site's own copy of the wiki's sprite sheet
    (the wiki's copy would need a no-referrer request, which CSS can't ask for) */
-.ffb-sprite { background-image: url(brainrot-sprite.webp) !important; }
+.ffb-sprite { background-image: url(brainrot-sprite.webp?v=a8f8faa902) !important; }
 .ffb-strip-body .ffb-strip-dot.ffb-strip-mine {
 	transform: scale(1.6);
 	z-index: 2;

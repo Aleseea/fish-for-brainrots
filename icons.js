@@ -2,12 +2,64 @@
    ffbIconUrl(path, width): a Fandom image path ('c/c2/Name.png') -> this site's own copy
    when it has one, else the wiki's picture at that width. */
 ( function () {
-	var LOCAL = {};
-	["Fish_for_Brainrots_evolution_1.png", "Fish_for_Brainrots_evolution_10.png", "Fish_for_Brainrots_evolution_2.png", "Fish_for_Brainrots_evolution_3.png", "Fish_for_Brainrots_evolution_4.png", "Fish_for_Brainrots_evolution_5.png", "Fish_for_Brainrots_evolution_6.png", "Fish_for_Brainrots_evolution_7.png", "Fish_for_Brainrots_evolution_8.png", "Fish_for_Brainrots_evolution_9.png", "Fish_for_Brainrots_mutation_-_Atlantis.png", "Fish_for_Brainrots_mutation_-_Aurora.png", "Fish_for_Brainrots_mutation_-_Candy.png", "Fish_for_Brainrots_mutation_-_Crystal.png", "Fish_for_Brainrots_mutation_-_Cyber.png", "Fish_for_Brainrots_mutation_-_Darkness.png", "Fish_for_Brainrots_mutation_-_Diamond.png", "Fish_for_Brainrots_mutation_-_Eclipse.png", "Fish_for_Brainrots_mutation_-_Egypt.png", "Fish_for_Brainrots_mutation_-_Fire_&_Ice.png", "Fish_for_Brainrots_mutation_-_Galaxy.png", "Fish_for_Brainrots_mutation_-_Ghost.png", "Fish_for_Brainrots_mutation_-_Gold.png", "Fish_for_Brainrots_mutation_-_Halloween.png", "Fish_for_Brainrots_mutation_-_Heaven.png", "Fish_for_Brainrots_mutation_-_Hero.png", "Fish_for_Brainrots_mutation_-_Party.png", "Fish_for_Brainrots_mutation_-_Pirate.png", "Fish_for_Brainrots_mutation_-_Primal.png", "Fish_for_Brainrots_mutation_-_Rainbow.png", "Fish_for_Brainrots_mutation_-_Ruby.png", "Fish_for_Brainrots_mutation_-_Samurai.png", "Fish_for_Brainrots_mutation_-_Shadow.png", "Fish_for_Brainrots_mutation_-_Storm.png", "Fish_for_Brainrots_mutation_-_Toxic.png", "Fish_for_Brainrots_mutation_-_Void.png", "Fish_for_Brainrots_trait_-_Angel.png", "Fish_for_Brainrots_trait_-_Atomic.png", "Fish_for_Brainrots_trait_-_Bat.png", "Fish_for_Brainrots_trait_-_Candy.png", "Fish_for_Brainrots_trait_-_Evil.png", "Fish_for_Brainrots_trait_-_Fire.png", "Fish_for_Brainrots_trait_-_Ghost.png", "Fish_for_Brainrots_trait_-_Gold_Digger.png", "Fish_for_Brainrots_trait_-_Golden_Dice.png", "Fish_for_Brainrots_trait_-_Heart.png", "Fish_for_Brainrots_trait_-_Leaf.png", "Fish_for_Brainrots_trait_-_Purple_Star.png", "Fish_for_Brainrots_trait_-_Rich.png", "Fish_for_Brainrots_trait_-_Skull.png", "Fish_for_Brainrots_trait_-_Snow.png", "Fish_for_Brainrots_trait_-_Tscha_Tscha.png"].forEach( function ( n ) { LOCAL[ n ] = true; } );
+	var LOCAL = {
+ "Fish_for_Brainrots_evolution_1.png": "icons/Fish_for_Brainrots_evolution_1.webp?v=1e5553cff2",
+ "Fish_for_Brainrots_evolution_10.png": "icons/Fish_for_Brainrots_evolution_10.webp?v=a0ae2ec656",
+ "Fish_for_Brainrots_evolution_2.png": "icons/Fish_for_Brainrots_evolution_2.webp?v=04b37d3fec",
+ "Fish_for_Brainrots_evolution_3.png": "icons/Fish_for_Brainrots_evolution_3.webp?v=e6f47da58c",
+ "Fish_for_Brainrots_evolution_4.png": "icons/Fish_for_Brainrots_evolution_4.webp?v=a822a984f1",
+ "Fish_for_Brainrots_evolution_5.png": "icons/Fish_for_Brainrots_evolution_5.webp?v=7076cd2ff7",
+ "Fish_for_Brainrots_evolution_6.png": "icons/Fish_for_Brainrots_evolution_6.webp?v=b941a8ec79",
+ "Fish_for_Brainrots_evolution_7.png": "icons/Fish_for_Brainrots_evolution_7.webp?v=332a4c7351",
+ "Fish_for_Brainrots_evolution_8.png": "icons/Fish_for_Brainrots_evolution_8.webp?v=5d14e95d82",
+ "Fish_for_Brainrots_evolution_9.png": "icons/Fish_for_Brainrots_evolution_9.webp?v=c69c0bd94f",
+ "Fish_for_Brainrots_mutation_-_Atlantis.png": "icons/Fish_for_Brainrots_mutation_-_Atlantis.webp?v=9b8c9aeaa6",
+ "Fish_for_Brainrots_mutation_-_Aurora.png": "icons/Fish_for_Brainrots_mutation_-_Aurora.webp?v=4d0b0fa8cb",
+ "Fish_for_Brainrots_mutation_-_Candy.png": "icons/Fish_for_Brainrots_mutation_-_Candy.webp?v=b083624a3b",
+ "Fish_for_Brainrots_mutation_-_Crystal.png": "icons/Fish_for_Brainrots_mutation_-_Crystal.webp?v=58cdd3c2fa",
+ "Fish_for_Brainrots_mutation_-_Cyber.png": "icons/Fish_for_Brainrots_mutation_-_Cyber.webp?v=07be5842fa",
+ "Fish_for_Brainrots_mutation_-_Darkness.png": "icons/Fish_for_Brainrots_mutation_-_Darkness.webp?v=9a3a312a16",
+ "Fish_for_Brainrots_mutation_-_Diamond.png": "icons/Fish_for_Brainrots_mutation_-_Diamond.webp?v=d9c2206c95",
+ "Fish_for_Brainrots_mutation_-_Eclipse.png": "icons/Fish_for_Brainrots_mutation_-_Eclipse.webp?v=dcc53e574d",
+ "Fish_for_Brainrots_mutation_-_Egypt.png": "icons/Fish_for_Brainrots_mutation_-_Egypt.webp?v=51678638fd",
+ "Fish_for_Brainrots_mutation_-_Fire_&_Ice.png": "icons/Fish_for_Brainrots_mutation_-_Fire_%26_Ice.webp?v=3f7197d4cb",
+ "Fish_for_Brainrots_mutation_-_Galaxy.png": "icons/Fish_for_Brainrots_mutation_-_Galaxy.webp?v=0c83a1f279",
+ "Fish_for_Brainrots_mutation_-_Ghost.png": "icons/Fish_for_Brainrots_mutation_-_Ghost.webp?v=e81ad826d2",
+ "Fish_for_Brainrots_mutation_-_Gold.png": "icons/Fish_for_Brainrots_mutation_-_Gold.webp?v=9cb1ab6c06",
+ "Fish_for_Brainrots_mutation_-_Halloween.png": "icons/Fish_for_Brainrots_mutation_-_Halloween.webp?v=a83158a20e",
+ "Fish_for_Brainrots_mutation_-_Heaven.png": "icons/Fish_for_Brainrots_mutation_-_Heaven.webp?v=fdea8f4678",
+ "Fish_for_Brainrots_mutation_-_Hero.png": "icons/Fish_for_Brainrots_mutation_-_Hero.webp?v=30795e808f",
+ "Fish_for_Brainrots_mutation_-_Party.png": "icons/Fish_for_Brainrots_mutation_-_Party.webp?v=f8db2dfae0",
+ "Fish_for_Brainrots_mutation_-_Pirate.png": "icons/Fish_for_Brainrots_mutation_-_Pirate.webp?v=2270aca3de",
+ "Fish_for_Brainrots_mutation_-_Primal.png": "icons/Fish_for_Brainrots_mutation_-_Primal.webp?v=b142d6d0bb",
+ "Fish_for_Brainrots_mutation_-_Rainbow.png": "icons/Fish_for_Brainrots_mutation_-_Rainbow.webp?v=e04985dcbb",
+ "Fish_for_Brainrots_mutation_-_Ruby.png": "icons/Fish_for_Brainrots_mutation_-_Ruby.webp?v=f67f49f70c",
+ "Fish_for_Brainrots_mutation_-_Samurai.png": "icons/Fish_for_Brainrots_mutation_-_Samurai.webp?v=70c1ecdc4e",
+ "Fish_for_Brainrots_mutation_-_Shadow.png": "icons/Fish_for_Brainrots_mutation_-_Shadow.webp?v=cb17f99ea8",
+ "Fish_for_Brainrots_mutation_-_Storm.png": "icons/Fish_for_Brainrots_mutation_-_Storm.webp?v=7b0ca3fe7b",
+ "Fish_for_Brainrots_mutation_-_Toxic.png": "icons/Fish_for_Brainrots_mutation_-_Toxic.webp?v=d385012e9b",
+ "Fish_for_Brainrots_mutation_-_Void.png": "icons/Fish_for_Brainrots_mutation_-_Void.webp?v=ee56f5f845",
+ "Fish_for_Brainrots_trait_-_Angel.png": "icons/Fish_for_Brainrots_trait_-_Angel.webp?v=88f0d18ae7",
+ "Fish_for_Brainrots_trait_-_Atomic.png": "icons/Fish_for_Brainrots_trait_-_Atomic.webp?v=aefe21984c",
+ "Fish_for_Brainrots_trait_-_Bat.png": "icons/Fish_for_Brainrots_trait_-_Bat.webp?v=9199154afa",
+ "Fish_for_Brainrots_trait_-_Candy.png": "icons/Fish_for_Brainrots_trait_-_Candy.webp?v=99a677be9d",
+ "Fish_for_Brainrots_trait_-_Evil.png": "icons/Fish_for_Brainrots_trait_-_Evil.webp?v=922df0b42b",
+ "Fish_for_Brainrots_trait_-_Fire.png": "icons/Fish_for_Brainrots_trait_-_Fire.webp?v=dbf068aad4",
+ "Fish_for_Brainrots_trait_-_Ghost.png": "icons/Fish_for_Brainrots_trait_-_Ghost.webp?v=8b797665b8",
+ "Fish_for_Brainrots_trait_-_Gold_Digger.png": "icons/Fish_for_Brainrots_trait_-_Gold_Digger.webp?v=b6563ab879",
+ "Fish_for_Brainrots_trait_-_Golden_Dice.png": "icons/Fish_for_Brainrots_trait_-_Golden_Dice.webp?v=507f22c6f0",
+ "Fish_for_Brainrots_trait_-_Heart.png": "icons/Fish_for_Brainrots_trait_-_Heart.webp?v=ddcd756f1f",
+ "Fish_for_Brainrots_trait_-_Leaf.png": "icons/Fish_for_Brainrots_trait_-_Leaf.webp?v=78a8d6193c",
+ "Fish_for_Brainrots_trait_-_Purple_Star.png": "icons/Fish_for_Brainrots_trait_-_Purple_Star.webp?v=ac0fa2f0fb",
+ "Fish_for_Brainrots_trait_-_Rich.png": "icons/Fish_for_Brainrots_trait_-_Rich.webp?v=9f34d66fdc",
+ "Fish_for_Brainrots_trait_-_Skull.png": "icons/Fish_for_Brainrots_trait_-_Skull.webp?v=bfc51468f2",
+ "Fish_for_Brainrots_trait_-_Snow.png": "icons/Fish_for_Brainrots_trait_-_Snow.webp?v=7ce00ccea6",
+ "Fish_for_Brainrots_trait_-_Tscha_Tscha.png": "icons/Fish_for_Brainrots_trait_-_Tscha_Tscha.webp?v=7e1a60f06f"
+};
 	window.ffbIconUrl = function ( path, width ) {
 		if ( typeof path !== 'string' || !/^[0-9a-f]\/[0-9a-f]{2}\/[A-Za-z0-9_&.,()'+-]+\.png$/.test( path ) ) { return null; }
 		var name = path.split( '/' ).pop();
-		return LOCAL[ name ] ? 'icons/' + encodeURIComponent( name ) :
+		return LOCAL[ name ] ||
 			'https://static.wikia.nocookie.net/fortnite-creator-islands/images/' + path + '/revision/latest/scale-to-width-down/' + ( width || 80 ) + '?nr=4';
 	};
 }() );
