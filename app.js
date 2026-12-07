@@ -350,7 +350,7 @@
 
 	function loadScript() {
 		var s = document.createElement( 'script' );
-		s.src = 'calc.js?v=df8e0d0a01';
+		s.src = 'calc.js?v=8325b87a71';
 		s.onload = function () {
 			usePicker();
 			// the Fuze page builds from the same figures, with calc.js's picker

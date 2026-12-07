@@ -4557,7 +4557,7 @@
 		// a 300x171 "image" placeholder unless no referrer is sent; if that
 		// placeholder turns up anyway, show the square instead
 		img.onload = function () {
-			if ( img.naturalWidth > 64 ) {
+			if ( img.naturalWidth > 64 && /^https?:/.test( img.getAttribute( 'src' ) || '' ) ) {
 				fallBack();
 			}
 		};
