@@ -154,6 +154,14 @@
 .ffb-strip-pt:hover .ffb-strip-tip,
 .ffb-strip-pt:focus-within .ffb-strip-tip { display: block !important; }
 .ffb-strip-tip .ffb-rar { display: inline-block; }
+/* clicking a rarity's name zooms in on it: its panel is the page's #target (the
+   phone site sets .ffb-strip-on instead, as it uses the #hash for its tabs) */
+.ffb-strip-zoom:target,
+.ffb-strip-zoom.ffb-strip-on { display: block !important; }
+.ffb-strip-zoom:target ~ .ffb-strip-full,
+.ffb-strip-zoomed .ffb-strip-full { display: none; }
+.ffb-strip-lab a { color: inherit !important; text-decoration: none; }
+.ffb-strip-lab a:hover span { text-decoration: underline; }
 /* One sheet with every brainrot's picture (Module:Brainrot spritePic; built by
    build_sprite.py): the hover cards cut their picture from it with background-position,
    so one file loads instead of 180 hidden <img>s that Fandom never lazy-loads */

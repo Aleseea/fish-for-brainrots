@@ -137,6 +137,62 @@
 			d.classList.toggle( 'ffb-strip-mine', d.getAttribute( 'data-name' ) === name );
 		} );
 	}
+	/**
+	 * The chart's money figures for the Value calculator's setup (user, 2026-12-07):
+	 * mutation, traits, evolution and level multiply every brainrot's income by the
+	 * same factor, so the dots stay put and the figures (axis, hover cards, a zoomed
+	 * rarity's range) become what each brainrot earns with that setup. calc.js puts
+	 * the setup on its container and sends 'ffb-value-setup' on every change.
+	 */
+	function setupLabel( row ) {
+		var bits = [];
+		if ( row.mutation && row.mutation !== 'Default' ) {
+			bits.push( row.mutation );
+		}
+		( row.traits || [] ).filter( Boolean ).forEach( function ( t ) {
+			bits.push( t );
+		} );
+		bits.push( row.evolution ? 'Evo ' + row.evolution : 'unevolved' );
+		bits.push( 'level ' + row.level );
+		return bits.join( ', ' );
+	}
+	function relabelStrip() {
+		if ( !stripBody ) {
+			return;
+		}
+		var note = stripBody.querySelector( '.ffb-strip-note' );
+		var calc = document.querySelector( '#slot-value .brainrot-calculator' );
+		var s = calc && calc.ffbSetup;
+		var k = s && typeof s.factor === 'number' && isFinite( s.factor ) && s.factor > 0 ? s.factor : 1;
+		var plain = !s || Math.abs( k - 1 ) < 1e-9;
+		Array.prototype.forEach.call( stripBody.querySelectorAll( '.ffb-strip-v' ), function ( f ) {
+			if ( !f.hasAttribute( 'data-orig' ) ) {
+				f.setAttribute( 'data-orig', f.textContent );
+			}
+			var v = parseFloat( f.getAttribute( 'data-v' ) );
+			f.textContent = plain || !isFinite( v ) ? f.getAttribute( 'data-orig' ) : s.money( v * k );
+		} );
+		Array.prototype.forEach.call( stripBody.querySelectorAll( '.ffb-strip-base' ), function ( b ) {
+			b.style.display = plain ? '' : 'none';
+		} );
+		if ( note ) {
+			note.textContent = ( plain ?
+				'Each dot is one brainrot at its base income (no mutation or traits, unevolved, level 1)' :
+				'Showing what each brainrot earns with ' + setupLabel( s.row ) + ' (×' + ( k < 1000 ? k.toLocaleString( 'en-US', { maximumFractionDigits: 2 } ) : s.money( k ).replace( /^\$/, '' ) ) + ' base), as picked above' ) +
+				'. Tap a rarity\'s name to zoom in on it, and a dot to load that brainrot.';
+		}
+	}
+	/** A rarity's name zooms the chart in on it; the lit name again shows every rarity. */
+	function zoomStrip( id ) {
+		var chart = stripBody && stripBody.querySelector( '.ffb-strip' );
+		if ( !chart ) {
+			return;
+		}
+		Array.prototype.forEach.call( chart.querySelectorAll( '.ffb-strip-zoom' ), function ( z ) {
+			z.classList.toggle( 'ffb-strip-on', z.id === id );
+		} );
+		chart.classList.toggle( 'ffb-strip-zoomed', id !== 'ffb-strip-all' );
+	}
 	function addStripFold() {
 		var slot = document.getElementById( 'slot-value' );
 		if ( !slot || document.querySelector( '.ffb-strip-fold' ) ) {
@@ -183,10 +239,10 @@
 						} );
 					}
 				} );
-				stripBody.innerHTML = '<p class="ffb-strip-note">Each dot is one brainrot at its base income, ' +
-					'with one column per rarity. Tap a dot to load it.</p>';
+				stripBody.innerHTML = '<p class="ffb-strip-note"></p>';
 				stripBody.appendChild( tpl.content );
 				markStrip( chosen );
+				relabelStrip();
 			} ).catch( function () {
 				loaded = false;
 				stripBody.textContent = 'The chart didn\'t load. Close and open this to try again.';
@@ -203,9 +259,19 @@
 			}
 		} );
 		// a dot is a link to its wiki page; here it loads the brainrot instead
+		// the calculator's setup changed (or a new brainrot's calculator went in)
+		slot.parentNode.addEventListener( 'ffb-value-setup', relabelStrip );
 		stripBody.addEventListener( 'click', function ( e ) {
 			var dot = e.target.closest && e.target.closest( '.ffb-strip-dot' );
 			var link = e.target.closest && e.target.closest( 'a' );
+			// a rarity's name: zoom here rather than move the page's #hash (its tabs use it)
+			var to = link && !dot && stripBody.contains( link ) && /^#ffb-strip-[A-Za-z0-9-]+$/.test( link.getAttribute( 'href' ) || '' ) ?
+				link.getAttribute( 'href' ).slice( 1 ) : null;
+			if ( to ) {
+				e.preventDefault();
+				zoomStrip( to );
+				return;
+			}
 			if ( !dot && link && stripBody.contains( link ) ) {
 				dot = link.querySelector( '.ffb-strip-dot' );
 			}
@@ -273,6 +339,7 @@
 			old.parentNode.replaceChild( fresh, old );
 			moreLink( name );
 			markStrip( name );
+			relabelStrip(); // built off the page, so its setup event went nowhere
 		} ).catch( function () {
 			location.href = url;
 		} );
@@ -350,7 +417,7 @@
 
 	function loadScript() {
 		var s = document.createElement( 'script' );
-		s.src = 'calc.js?v=8325b87a71';
+		s.src = 'calc.js?v=08337d638a';
 		s.onload = function () {
 			usePicker();
 			// the Fuze page builds from the same figures, with calc.js's picker

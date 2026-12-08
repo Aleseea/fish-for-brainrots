@@ -1445,6 +1445,11 @@
 			} );
 			var total = totalFor( state.evolution );
 			var rate = income( data.base, total, state.level, data );
+			// kept on the container too, for a page that reads it after the event (built off-page)
+			container.ffbSetup = { factor: total * growthFactor( state.level, data ), row: stateRow(), money: money };
+			if ( typeof CustomEvent === 'function' ) {
+				container.dispatchEvent( new CustomEvent( 'ffb-value-setup', { bubbles: true, detail: container.ffbSetup } ) );
+			}
 			var ceil = income( data.base, totalFor( data.evolutions.length ), data.maxLevel, data );
 
 			figure( incomeOut, 'Income', rate, money( rate ) + '/s' );

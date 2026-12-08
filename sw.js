@@ -2,8 +2,8 @@
 // Keeps the calculator page itself working without a signal. The figures
 // come from the wiki; app.js keeps the last ones it got for offline use.
 'use strict';
-var CACHE = 'ffb-calc-47dde47ad2';
-var SHELL = ["./", "index.html", "app.js?v=6cb37219c9", "calc.js?v=8325b87a71", "calc.css?v=8325b87a71", "site.css?v=c52590ba1f", "game.css?v=00454593fa", "fuze.js?v=89d18ce152", "nav.js?v=287395b35d", "craft.js?v=4f61958245", "craft.css?v=4dd206c3aa", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "admin-base.png", "icons.js?v=9a8c814742"];
+var CACHE = 'ffb-calc-2740e5e192';
+var SHELL = ["./", "index.html", "app.js?v=079807957a", "calc.js?v=08337d638a", "calc.css?v=08337d638a", "site.css?v=c52590ba1f", "game.css?v=00454593fa", "fuze.js?v=89d18ce152", "nav.js?v=287395b35d", "craft.js?v=4f61958245", "craft.css?v=4dd206c3aa", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "admin-base.png", "icons.js?v=9a8c814742"];
 // Pictures keep their own cache across updates. Each link carries its file's hash
 // (build.py), so a link only changes when that picture does: an update downloads
 // just the new or changed pictures and keeps the rest.
