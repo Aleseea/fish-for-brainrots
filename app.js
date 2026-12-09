@@ -439,7 +439,7 @@
 
 	function loadScript() {
 		var s = document.createElement( 'script' );
-		s.src = 'calc.js?v=08337d638a';
+		s.src = 'calc.js?v=0cc1d43513';
 		s.onload = function () {
 			usePicker();
 			// the Fuze page builds from the same figures, with calc.js's picker
@@ -525,6 +525,8 @@
 			throw new Error( 'no calculator data' );
 		}
 		catalog = JSON.parse( catalogEl.textContent );
+		window.ffbCatalog = catalog;
+		setTimeout( placeMine, 0 );
 		var eventsEl = holder.querySelector( '.ffb-events-data' );
 		var miniEl = holder.querySelector( '.ffb-mini-data' );
 		if ( miniEl ) {
@@ -1567,6 +1569,106 @@
 			list.appendChild( el( 'p', 'site-status site-status-error', 'Couldn\'t reach the wiki for the codes. Check your connection and reload.' ) );
 		}
 	} );
+
+	/* ---- My Brainrots (beta), components/mine.js ----
+	   Beta mode is one setting for the whole site ('ffb-beta-mode'): on, Value and Trading open
+	   the new page (show(), beta.js) and Profile › Brainrots shows the new list in place of the
+	   classic one; the classic page's other sections (Upgrade plan, My stats...) stay as they are. */
+	function betaOn() {
+		try {
+			return localStorage.getItem( 'ffb-beta-mode' ) === '1';
+		} catch ( e ) {
+			return false;
+		}
+	}
+	function setBeta( on ) {
+		try {
+			localStorage.setItem( 'ffb-beta-mode', on ? '1' : '0' );
+		} catch ( e ) {}
+		window.dispatchEvent( new Event( 'ffb-beta-mode' ) );
+	}
+	var mineNode = null, mineTry = null, mineLoading = false, mineShown = false;
+	function classicTab( label ) {
+		return Array.prototype.filter.call( document.querySelectorAll( '#slot-collection .ffb-base-tab' ), function ( b ) {
+			return b.textContent.trim().indexOf( label ) === 0;
+		} )[ 0 ];
+	}
+	function placeMine() {
+		var root = document.querySelector( '#slot-collection .ffb-base' );
+		var on = document.querySelector( '#slot-collection .ffb-base-tab-on' );
+		if ( !root || !catalog ) {
+			return;
+		}
+		var listTab = !!on && /^Brainrots/.test( on.textContent.trim() );
+		var use = betaOn() && listTab;
+		// the classic list and its Your base card make way for the new page
+		Array.prototype.forEach.call( root.children, function ( ch ) {
+			if ( ch !== mineNode && ( ch.classList.contains( 'ffb-base-sum' ) || ch.classList.contains( 'ffb-base-panel' ) || ch.classList.contains( 'ffb-base-status' ) ) &&
+				ch.classList.contains( 'm-hidden' ) !== use ) {
+				ch.classList.toggle( 'm-hidden', use );
+			}
+		} );
+		// the classic list offers the new one, like Value and Trading do
+		if ( !mineTry ) {
+			mineTry = document.createElement( 'p' );
+			mineTry.className = 'site-beta';
+			mineTry.innerHTML = '<span class="site-beta-tag">BETA</span> <a href="#collection">Try the new My Brainrots page</a>: your base and storage as squares, with the best swap and a quicker way to add brainrots. You can switch back any time.';
+			mineTry.querySelector( 'a' ).addEventListener( 'click', function ( e ) {
+				e.preventDefault();
+				setBeta( true );
+			} );
+		}
+		if ( mineTry.parentNode !== root ) {
+			root.insertBefore( mineTry, root.firstChild );
+		}
+		mineTry.hidden = use || !listTab;
+		if ( !mineNode ) {
+			mineNode = document.createElement( 'div' );
+			mineNode.id = 'mine-app';
+		}
+		if ( mineNode.parentNode !== root ) {
+			root.appendChild( mineNode );
+		}
+		mineNode.hidden = !use;
+		if ( use && !mineShown ) {
+			// shown again: it picks up anything changed on the classic page meanwhile
+			window.dispatchEvent( new Event( 'ffb-mine-show' ) );
+		}
+		mineShown = use;
+		if ( !use || mineNode.firstChild || mineLoading ) {
+			return;
+		}
+		mineLoading = true;
+		import( 'ffb/mine' ).then( function ( m ) {
+			m.mountMyBrainrots( mineNode, {
+				D: catalog,
+				onClassic: function () {
+					setBeta( false );
+				},
+				onStats: function () {
+					var b = classicTab( 'My stats' );
+					if ( b ) {
+						b.click();
+						window.scrollTo( 0, 0 );
+					}
+				}
+			} );
+		} ).catch( function () {
+			mineNode.textContent = 'This page needs a newer browser.';
+		} );
+	}
+	var mineTimer = null;
+	new MutationObserver( function ( list ) {
+		// changes inside the new page itself don't need a look
+		if ( mineNode && list.every( function ( m ) {
+			return mineNode.contains( m.target );
+		} ) ) {
+			return;
+		}
+		clearTimeout( mineTimer );
+		mineTimer = setTimeout( placeMine, 20 );
+	} ).observe( document.getElementById( 'slot-collection' ), { subtree: true, childList: true, attributes: true, attributeFilter: [ 'class' ] } );
+	window.addEventListener( 'ffb-beta-mode', placeMine );
 
 	// installable, and the page itself opens without a signal
 	if ( 'serviceWorker' in navigator ) {
