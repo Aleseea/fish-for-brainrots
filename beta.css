@@ -127,8 +127,10 @@ img.b-picker-lead { object-fit: contain; }
 .b-traits-set legend { padding: 0; margin-bottom: 8px; width: 100%; display: flex; justify-content: space-between; align-items: baseline; }
 .b-label { font-family: Rubik, system-ui, sans-serif; font-weight: 800; font-style: italic; font-size: 12px; letter-spacing: 0.06em; color: var(--b-muted); text-transform: uppercase; }
 .b-trait-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.b-trait { min-height: 56px; padding: 6px 2px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--b-text); border: 2px solid var(--b-line); background: var(--b-surface); }
-.b-trait img { width: 36px; height: 36px; object-fit: contain; }
+.b-trait { min-height: 56px; padding: 6px 2px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--b-text); border: 2px solid var(--b-line); background: var(--b-surface); }
+.b-trait img { width: 32px; height: 32px; object-fit: contain; }
+.b-trait-name { font-size: 12px; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.b-trait-x { font-size: 12px; font-weight: 700; color: var(--b-good); }
 .b-trait[aria-pressed="true"] { border-color: #0094f8; background: var(--b-sel); }
 .b-trait[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
 
@@ -203,3 +205,8 @@ img.b-picker-lead { object-fit: contain; }
 
 /* beta mode: on = Value and Trading open the beta (localStorage 'ffb-beta-mode'); the way back to classic */
 .b-root .b-mode { margin: 0; }  /* the look is the classic pages' .site-beta box (site.css) */
+
+/* the Trading icon on the Trade mode button */
+.b-trade-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.b-trade-ic { display: inline-flex; flex: 0 0 auto; }
+.b-trade-ic svg { width: 28px; height: 28px; }

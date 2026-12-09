@@ -171,7 +171,7 @@
 
 	/* ---------- state ---------- */
 	function blank( id, side ) {
-		return { id: id, name: '', mut: 0, traits: [], evo: 0, level: 100, side: side || '' };
+		return { id: id, name: '', mut: 0, traits: [], evo: 0, level: 1, side: side || '' };
 	}
 	function loadState() {
 		var saved = null;
@@ -355,7 +355,7 @@
 			'<button type="button" class="b-step b-mm" data-act="' + prefix + '-min" aria-label="Lowest level (' + minL + ')" title="Min: level ' + minL + '" aria-disabled="' + atMin + '"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14M20 12H9M14 7l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>' +
 			'<button type="button" class="b-step b-pm" data-act="' + prefix + '-down" aria-label="Level down" aria-disabled="' + atMin + '">−</button>' +
 			'<label for="b-' + prefix + '-level">Lv</label>' +
-			'<input id="b-' + prefix + '-level" type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" min="' + minL + '" max="' + D.maxLevel + '" step="1" value="' + esc( value ) + '" data-input="' + prefix + '-level" aria-label="' + esc( label ) + '">' +
+			'<input id="b-' + prefix + '-level" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" enterkeyhint="done" data-select-all="1" value="' + esc( value ) + '" data-input="' + prefix + '-level" aria-label="' + esc( label ) + '">' +
 			'<button type="button" class="b-step b-pm" data-act="' + prefix + '-up" aria-label="Level up" aria-disabled="' + atMax + '">+</button>' +
 			'<button type="button" class="b-step b-mm" data-act="' + prefix + '-max" aria-label="Highest level (' + D.maxLevel + ')" title="Max: level ' + D.maxLevel + '" aria-disabled="' + atMax + '"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v14M4 12h11M10 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></div>';
 	}
@@ -390,6 +390,8 @@
 			'<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5l6 4.5-6 4.5z" fill="#ffffff"></path></svg><span>' + title + '</span></button>' +
 			'<div class="b-fold-body"><div class="b-fold-inner"><div class="b-fold-pad">' + body + '</div></div></div></div>';
 	}
+
+	var restoring = false; // render() putting focus back: not a new tap
 
 	/* ---------- the whole page ---------- */
 	function render() {
@@ -535,11 +537,14 @@
 				sel = [ ae.selectionStart, ae.selectionEnd ];
 			} catch ( e ) {}
 		}
+		var keepY = window.scrollY;
 		app.innerHTML = h;
 		if ( focusId ) {
 			var el = document.getElementById( focusId );
 			if ( el ) {
+				restoring = true;
 				el.focus( { preventScroll: true } );
+				restoring = false;
 				if ( sel && sel[ 0 ] != null ) {
 					try {
 						el.setSelectionRange( sel[ 0 ], sel[ 1 ] );
@@ -548,10 +553,16 @@
 			}
 		}
 		placeStrip( act );
+		// a tap shouldn't move the page: put the scroll back if the redraw shifted it
+		if ( Math.abs( window.scrollY - keepY ) > 1 ) {
+			window.scrollTo( 0, keepY );
+		}
 		// the Trade mode button, on the page title's line
 		var slot = document.getElementById( 'b-trade-slot' );
 		if ( slot ) {
-			slot.innerHTML = '<button type="button" class="b-raise b-trade-btn" aria-pressed="' + st.tradeOn + '">' + ( st.tradeOn ? 'Trade mode: on' : 'Trade mode: off' ) + '</button>';
+			// the Trading icon from the sidebar / hotbar (nav.js draws it)
+			var tIcon = document.querySelector( '#tab-trade svg' );
+			slot.innerHTML = '<button type="button" class="b-raise b-trade-btn" aria-pressed="' + st.tradeOn + '">' + ( tIcon ? '<span class="b-trade-ic" aria-hidden="true">' + tIcon.outerHTML + '</span>' : '' ) + '<span>' + ( st.tradeOn ? 'Trade mode: on' : 'Trade mode: off' ) + '</span></button>';
 		}
 	}
 
@@ -580,7 +591,9 @@
 			}, { pickOpen: '', pickQ: '', pickAll: false } );
 		} );
 		h += picker( 'mut', 'Mutation', 'Type a mutation', MUTS[ a.mut ][ 0 ], icon( D.mutationIcons[ MUTS[ a.mut ][ 0 ] ] ), D.mutationColors[ MUTS[ a.mut ][ 0 ] ] || '#8a8a90', MUTS.map( function ( m, i ) {
-			return { key: String( i ), name: m[ 0 ], right: '×' + m[ 1 ], icon: icon( D.mutationIcons[ m[ 0 ] ] ), color: D.mutationColors[ m[ 0 ] ] || '#8a8a90', hay: m[ 0 ].toLowerCase() };
+			return { key: String( i ), name: m[ 0 ], mult: m[ 1 ], right: '×' + m[ 1 ], icon: icon( D.mutationIcons[ m[ 0 ] ] ), color: D.mutationColors[ m[ 0 ] ] || '#8a8a90', hay: m[ 0 ].toLowerCase() };
+		} ).sort( function ( x, y ) {
+			return y.mult - x.mult || ( x.name < y.name ? -1 : 1 ); // best first
 		} ), function ( key ) {
 			edit( function ( c ) {
 				c.mut = Number( key );
@@ -597,7 +610,7 @@
 			TRAITS_BEST.map( function ( t ) {
 				var on = a.traits.indexOf( t[ 0 ] ) >= 0, locked = !on && a.traits.length >= ( D.maxTraits || 3 );
 				return '<button type="button" class="b-trait" data-act="trait" data-name="' + esc( t[ 0 ] ) + '" aria-pressed="' + on + '" aria-disabled="' + locked + '" aria-label="' + esc( t[ 0 ] + ' trait, times ' + t[ 1 ] + ( on ? ', picked' : '' ) + ( locked ? ', unpick one first' : '' ) ) + '" title="' + esc( t[ 0 ] ) + '">' +
-					img( icon( D.traitIcons[ t[ 0 ] ] ), '' ) + '</button>';
+					img( icon( D.traitIcons[ t[ 0 ] ] ), '' ) + '<span class="b-trait-name">' + esc( t[ 0 ] ) + '</span><span class="b-trait-x">×' + t[ 1 ] + '</span></button>';
 			} ).join( '' ) + '</div></fieldset>';
 
 		h += '<div class="b-fig"><div class="b-label">Income</div><div class="b-money-big">' + ( named ? fmt( inc( a ) ) + '/s' : '—' ) + '</div></div>' +
@@ -1018,6 +1031,15 @@
 	} );
 	app.addEventListener( 'focusin', function ( e ) {
 		var t = e.target;
+		// tapping a level box selects the number, so typing replaces it
+		if ( !restoring && t.getAttribute && t.getAttribute( 'data-select-all' ) ) {
+			t.setAttribute( 'data-fresh', '1' );
+			setTimeout( function () {
+				try {
+					t.setSelectionRange( 0, t.value.length );
+				} catch ( err ) {}
+			}, 0 );
+		}
 		if ( t.getAttribute && t.getAttribute( 'data-input' ) === 'pick' ) {
 			var kind = t.getAttribute( 'data-kind' );
 			if ( st.pickOpen !== kind ) {
@@ -1025,10 +1047,26 @@
 			}
 		}
 	} );
+	// the tap that focused a level box would otherwise drop the selection: select on release too
+	[ 'mouseup', 'touchend' ].forEach( function ( type ) {
+		app.addEventListener( type, function ( e ) {
+			var t = e.target;
+			if ( t.getAttribute && t.getAttribute( 'data-fresh' ) ) {
+				t.removeAttribute( 'data-fresh' );
+				e.preventDefault();
+				try {
+					t.setSelectionRange( 0, t.value.length );
+				} catch ( err ) {}
+			}
+		} );
+	} );
 	app.addEventListener( 'input', function ( e ) {
 		var t = e.target, w = t.getAttribute && t.getAttribute( 'data-input' );
 		if ( !w ) {
 			return;
+		}
+		if ( ( w === 'lv-level' || w === 'tl-level' ) && /\D/.test( t.value ) ) {
+			t.value = t.value.replace( /\D/g, '' ); // digits only
 		}
 		var raw = t.value, n = Number( raw );
 		if ( w === 'pick' ) {
