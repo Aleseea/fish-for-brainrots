@@ -534,4 +534,3 @@ main {
 .site-beta { margin: 8px 0 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(0, 148, 248, 0.6); background: rgba(0, 148, 248, 0.12); font-size: 14px; line-height: 1.45; }
 .site-beta a { font-weight: 700; }
 .site-beta-tag { display: inline-block; margin-right: 4px; padding: 1px 7px; border-radius: 999px; background: #0094f8; color: #fff; font-family: Rubik, system-ui, sans-serif; font-weight: 800; font-style: italic; font-size: 11px; }
-.site-beta-on { margin-left: 4px; padding: 4px 10px; min-height: 32px; border-radius: 8px; border: 1px solid #0094f8; background: #0094f8; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }

@@ -79,6 +79,10 @@
 		var lit = name === 'beta-trade' ? 'trade' : 'value';
 		if ( /^beta(-trade|-value)?$/.test( name ) ) {
 			name = 'beta';
+			// trying the beta turns beta mode on, until "Switch back to classic" (beta.js)
+			try {
+				localStorage.setItem( 'ffb-beta-mode', '1' );
+			} catch ( e ) {}
 		}
 		// Value is the home page (user, 2026-10-23)
 		if ( TABS.indexOf( name ) === -1 ) {
