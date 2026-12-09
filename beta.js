@@ -36,6 +36,7 @@
 	var sameMod = null, sameNode = null, sameCat = null; // components/same.js (Preact), loaded on start
 	var edMod = null, edNode = null, ED = null, planMod = null, planNode = null; // components/editor.js (Preact): the brainrot editor
 	var sqMod = null, sqNode = null, tradeMod = null, tradeNode = null; // components/squares.js and trade.js
+	var rankMod = null, rankNode = null; // components/ranking.js
 	var st = null; // state
 	var stripNode = null, stripLoading = false;
 
@@ -425,7 +426,7 @@
 		h += '<div class="b-area-card">' + cardHtml( act ) + '</div>';
 
 		/* rest: ranking + folds */
-		h += '<div class="b-area-rest">' + rankingHtml( act, ready ) + '</div>';
+		h += '<div class="b-area-rest"><div id="b-rank-slot">' + ( rankMod ? '' : 'Loading…' ) + '</div></div>';
 		// the rarity chart: along the bottom, full width (it needs the room)
 		h += '<div class="b-area-foot"><div class="b-folds">' + fold( 'rarity', 'Every brainrot by rarity', '<div class="b-strip" id="b-strip-slot">' + ( stripNode ? '' : 'Loading…' ) + '</div>' ) + '</div></div>';
 		h += '</div></div>';
@@ -442,6 +443,7 @@
 		// the Preact parts keep their own nodes across redraws: put them back first
 		placeSquares( act, { give: give.length ? fmt( sum( give, inc ) ) + '/s' : '', get: get.length ? fmt( sum( get, inc ) ) + '/s' : '' } );
 		placeTrade( tradeView );
+		placeRanking( act, ready );
 		placeEditor( act );
 		placePlan( act );
 		placeStrip( act );
@@ -594,36 +596,31 @@
 		} );
 	}
 
-	function rankingHtml( act, ready ) {
-		var mode = st.rankMode;
-		var val = mode === 'base' ? function ( c ) {
-			return base( c ) * total( c );
-		} : mode === 'max' ? maxed : inc;
-		var list = ready.slice().sort( function ( a, b ) {
-			return val( b ) - val( a );
-		} );
-		var top = Math.max.apply( null, [ 1 ].concat( list.map( val ) ) );
-		var note = mode === 'base' ? 'Unevolved at level 1' : mode === 'max' ? 'Fully upgraded: Evo ' + D.maxEvolution + ', level ' + D.maxLevel : 'At each card\'s current level and evolution';
-		var h = '<section class="b-section"><h2>All cards, best first</h2>' +
-			'<div class="b-tabs" role="tablist" aria-label="Compare at">' + [ [ 'now', 'Now' ], [ 'base', 'Base' ], [ 'max', 'Max' ] ].map( function ( t ) {
-				return '<button type="button" role="tab" data-act="rank" data-mode="' + t[ 0 ] + '" aria-selected="' + ( mode === t[ 0 ] ) + '">' + t[ 1 ] + '</button>';
-			} ).join( '' ) + '</div><span class="b-rank-note">' + note + '</span>';
-		if ( !list.length ) {
-			h += '<p style="margin: 0; color: var(--b-muted); font-size: 14px">Choose a brainrot to start the ranking.</p>';
+	// "All cards, best first": the bars are components/ranking.js; this gives it each card's figures
+	function placeRanking( act, ready ) {
+		rankNode = rankNode || document.createElement( 'div' );
+		if ( !place( 'b-rank-slot', rankNode, rankMod ) ) {
+			return;
 		}
-		list.forEach( function ( c, i ) {
-			var d = val( c ) / val( list[ 0 ] ) - 1, isAct = act && c.id === act.id;
-			var mi = c.mut ? icon( D.mutationIcons[ MUTS[ c.mut ][ 0 ] ] ) : '';
-			var mutBit = mi ? '<img src="' + esc( mi ) + '" alt="' + esc( MUTS[ c.mut ][ 0 ] + ' mutation' ) + '" title="' + esc( MUTS[ c.mut ][ 0 ] ) + '" referrerpolicy="no-referrer">' :
-				'<span class="b-sw" role="img" aria-label="' + esc( MUTS[ c.mut ][ 0 ] + ' mutation' ) + '" title="' + esc( MUTS[ c.mut ][ 0 ] ) + '" style="background: ' + esc( paint( D.mutationColors[ MUTS[ c.mut ][ 0 ] ] || '#8a8a90' ) ) + '"></span>';
-			h += '<div class="b-bar"><div class="b-bar-head"><span class="b-bar-label"><span>' + letterOf( c ) + '</span>' + mutBit + '<span class="b-bar-name">' + esc( c.name ) + '</span>' +
-				( c.traits.length ? '<span class="b-bar-div" aria-hidden="true"></span>' + byBest( c.traits ).map( function ( n ) {
-					return '<img class="b-bar-tr" src="' + esc( icon( D.traitIcons[ n ] ) ) + '" alt="' + esc( n + ' trait' ) + '" title="' + esc( n ) + '" referrerpolicy="no-referrer">';
-				} ).join( '' ) : '' ) + '</span>' +
-				'<span style="white-space: nowrap; color: ' + ( i === 0 ? 'var(--b-good)' : 'var(--b-soft)' ) + '">' + fmt( val( c ) ) + '/s' + ( i === 0 ? ' · best' : d <= -0.99 ? ' · <1% of best' : ' −' + pStr( -d * 100 ) + '%' ) + '</span></div>' +
-				'<div class="b-bar-track"><div class="b-bar-fill' + ( isAct ? ' b-act' : '' ) + '" style="width: ' + Math.max( 2, val( c ) / top * 100 ) + '%"></div></div></div>';
+		rankMod.mountRanking( rankNode, {
+			cards: ready.map( function ( c ) {
+				var n = MUTS[ c.mut ][ 0 ], mi = c.mut ? icon( D.mutationIcons[ n ] ) : '';
+				return {
+					id: c.id, letter: letterOf( c ), name: c.name,
+					mut: mi ? { name: n, src: mi } : { name: n, color: paint( D.mutationColors[ n ] || '#8a8a90' ) },
+					traits: byBest( c.traits ).map( function ( t ) {
+						return { name: t, src: icon( D.traitIcons[ t ] ) };
+					} ),
+					now: inc( c ), base: base( c ) * total( c ), max: maxed( c )
+				};
+			} ),
+			activeId: act ? act.id : 0, mode: st.rankMode, maxEvo: D.maxEvolution, maxLevel: D.maxLevel, fmt: fmt,
+			onMode: function ( m ) {
+				// remembered for next time; the tabs switch themselves (no redraw)
+				st.rankMode = m;
+				save();
+			}
 		} );
-		return h + '</section>';
 	}
 
 	// "Who earns the same": the Preact component in components/same.js draws it into
@@ -823,9 +820,6 @@
 					return c;
 				} );
 				break;
-			case 'rank':
-				set( { rankMode: t.getAttribute( 'data-mode' ) } );
-				break;
 			case 'fold':
 				// slide open/closed in place (no redraw, so it animates)
 				var key = t.getAttribute( 'data-key' ), box = t.closest( '.b-fold' );
@@ -920,6 +914,12 @@
 		if ( !tradeMod ) {
 			import( 'ffb/trade' ).then( function ( m ) {
 				tradeMod = m;
+				render();
+			} ).catch( function () {} );
+		}
+		if ( !rankMod ) {
+			import( 'ffb/ranking' ).then( function ( m ) {
+				rankMod = m;
 				render();
 			} ).catch( function () {} );
 		}
