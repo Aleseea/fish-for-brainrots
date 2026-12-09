@@ -2,8 +2,8 @@
 // Keeps the calculator page itself working without a signal. The figures
 // come from the wiki; app.js keeps the last ones it got for offline use.
 'use strict';
-var CACHE = 'ffb-calc-32a025411a';
-var SHELL = ["./", "index.html", "app.js?v=193b3f1428", "calc.js?v=08337d638a", "calc.css?v=08337d638a", "site.css?v=50a2bc6168", "game.css?v=00454593fa", "fuze.js?v=89d18ce152", "nav.js?v=287395b35d", "craft.js?v=4f61958245", "craft.css?v=4dd206c3aa", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "admin-base.png", "icons.js?v=9a8c814742", "beta.html", "beta.css?v=955c4344fe", "beta.js?v=84fcac9fc9", "sprite.js?v=c45bc1e93f"];
+var CACHE = 'ffb-calc-09a8fab5ad';
+var SHELL = ["./", "index.html", "app.js?v=193b3f1428", "calc.js?v=08337d638a", "calc.css?v=08337d638a", "site.css?v=50a2bc6168", "game.css?v=00454593fa", "fuze.js?v=89d18ce152", "nav.js?v=287395b35d", "craft.js?v=4f61958245", "craft.css?v=4dd206c3aa", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "admin-base.png", "icons.js?v=9a8c814742", "beta.html", "beta.css?v=955c4344fe", "beta.js?v=84fcac9fc9", "sprite.js?v=c45bc1e93f", "vendor/preact.js?v=3185ac4cda", "vendor/hooks.js?v=e1512a9f04", "vendor/htm.js?v=ab33dd3f38", "components/ui.js?v=227fe109d0"];
 // Pictures keep their own cache across updates. Each link carries its file's hash
 // (build.py), so a link only changes when that picture does: an update downloads
 // just the new or changed pictures and keeps the rest.

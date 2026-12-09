@@ -39,7 +39,8 @@ with open(os.path.join(HERE, 'calc.css'), 'w') as f:
 # equal to the wiki). Saved as WebP, at most 96px (shown at 40-80px), named as in
 # Fandom's URLs (spaces -> underscores, .png -> .webp). Each link carries a hash of the
 # file (?v=...), so phones keep their copy until that one picture changes (sw.js IMAGES).
-import hashlib, json as _json, sys
+import hashlib, json, sys
+import json as _json
 try:
     from PIL import Image
 except ImportError:                     # Pillow lives in ~/brainrot-db/.venv
@@ -183,15 +184,34 @@ for name, pat in (('beta.css', r'href="beta\.css(\?v=[0-9a-f]+)?"'), ('beta.js',
         raise SystemExit('could not stamp the version into index.html (%s)' % name)
     open(path, 'w').write(text)
 
+# Preact (vendor/) and our components (components/): an import map gives each a short
+# name pointing at its stamped file, so every module loads once, at its current version
+modules = {}
+for short, rel in (('preact', 'vendor/preact.js'), ('preact/hooks', 'vendor/hooks.js'), ('htm', 'vendor/htm.js')):
+    modules[short] = rel
+for name in sorted(os.listdir(os.path.join(HERE, 'components'))):
+    if name.endswith('.js'):
+        modules['ffb/' + name[:-3]] = 'components/' + name
+module_urls = {}
+for short, rel in modules.items():
+    v = hashlib.sha256(open(os.path.join(HERE, rel), 'rb').read()).hexdigest()[:10]
+    module_urls[short] = './%s?v=%s' % (rel, v)
+path = os.path.join(HERE, 'index.html')
+text, n = re.subn(r'(<!-- importmap:[^\n]*-->\n)<script type="importmap">.*?</script>',
+    lambda m: m.group(1) + '<script type="importmap">' + json.dumps({'imports': module_urls}, indent=1) + '</script>',
+    open(path).read(), flags=re.S)
+if n != 1:
+    raise SystemExit('could not write the import map into index.html')
+open(path, 'w').write(text)
+
 # the service worker caches exactly the versioned files index.html names;
 # a new version of any of them is a new cache, and the old one is dropped
-import json
 shell = ['./', 'index.html', 'app.js?v=%s' % app_ver, 'calc.js?v=%s' % ver, 'calc.css?v=%s' % ver,
          'site.css?v=%s' % css_ver, 'game.css?v=%s' % stamped['game.css'], 'fuze.js?v=%s' % stamped['fuze.js'],
          'nav.js?v=%s' % stamped['nav.js'], 'craft.js?v=%s' % stamped['craft.js'], 'craft.css?v=%s' % stamped['craft.css'],
          'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'admin-base.png',
          'icons.js?v=%s' % stamped['icons.js'],
-         'beta.html', 'beta.css?v=%s' % stamped['beta.css'], 'beta.js?v=%s' % stamped['beta.js'], 'sprite.js?v=%s' % stamped['sprite.js']]
+         'beta.html', 'beta.css?v=%s' % stamped['beta.css'], 'beta.js?v=%s' % stamped['beta.js'], 'sprite.js?v=%s' % stamped['sprite.js']] + [u[2:] for u in module_urls.values()]
 # pictures live in their own long-lived cache (sw.js IMAGES): each link carries its
 # file's hash, so an update only downloads the pictures that actually changed
 images = [sprite_url] + sorted(local_icons.values())
