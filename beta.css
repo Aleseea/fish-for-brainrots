@@ -8,7 +8,8 @@
 html.theme-fandom-light .b-root { --b-surface: #f3f3f6; --b-card: #ffffff; --b-line: #d0d2d8; --b-line2: #b8bac2; --b-raise: #e9eaee; --b-text: #121214; --b-soft: #3a3c42; --b-muted: #55575f; --b-faint: #6a6c74;
 	--b-blue: #0b6cb8; --b-orange: #b85a12; --b-money: #138a16; --b-good: #2e7d4a; --b-sel: #d6ebfb; }
 .b-root *, .b-root *::before, .b-root *::after { box-sizing: border-box; }
-.b-root button { font: inherit; cursor: pointer; }
+/* :where() keeps this at zero weight, so each button's own font rule wins */
+:where(.b-root) button { font: inherit; cursor: pointer; }
 .b-num { font-variant-numeric: tabular-nums; }
 .b-beta-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .b-badge { font-family: Rubik, system-ui, sans-serif; font-weight: 800; font-style: italic; font-size: 11px; padding: 3px 8px; border-radius: 999px; background: #0094f8; color: #fff; }
@@ -17,13 +18,14 @@ html.theme-fandom-light .b-root { --b-surface: #f3f3f6; --b-card: #ffffff; --b-l
 
 /* wide: the selected brainrot's panel on the left, the rest on the right;
    900px and under: the phone's order (squares and comparison, the panel, then rankings) */
-.b-cols { display: grid; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "card top" "card rest"; gap: 24px; align-items: start; }
+.b-cols { display: grid; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); grid-template-rows: auto 1fr auto; grid-template-areas: "card top" "card rest" "foot foot"; gap: 24px; align-items: start; }
 .b-area-top { grid-area: top; }
 .b-area-card { grid-area: card; }
 .b-area-rest { grid-area: rest; }
+.b-area-foot { grid-area: foot; min-width: 0; }
 .b-area-top, .b-area-card, .b-area-rest { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 @container (max-width: 780px) {
-	.b-cols { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "top" "card" "rest"; gap: 16px; }
+	.b-cols { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "top" "card" "rest" "foot"; gap: 16px; }
 }
 
 /* raised buttons */
@@ -55,7 +57,7 @@ html.theme-fandom-light .b-root { --b-surface: #f3f3f6; --b-card: #ffffff; --b-l
 .b-zone.b-over-get { border-color: var(--b-blue); background: rgba(255, 255, 255, 0.04); }
 .b-zone.b-over-out { border-color: var(--b-soft); background: rgba(255, 255, 255, 0.04); }
 .b-zone-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
-.b-zone-head b { font-family: Rubik, system-ui, sans-serif; font-style: italic; text-transform: uppercase; }
+.b-zone-head b { font-family: Rubik, system-ui, sans-serif; font-style: italic; font-weight: 900; text-transform: uppercase; }
 .b-zone-head span { color: var(--b-muted); }
 
 /* boxes */
@@ -139,7 +141,7 @@ img.b-picker-lead { object-fit: contain; }
 /* folds: stacked rows with lines between, sliding open */
 .b-folds { display: flex; flex-direction: column; border-bottom: 1px solid var(--b-line); }
 .b-fold { border-top: 1px solid var(--b-line); }
-.b-fold-btn { width: 100%; min-height: 48px; padding: 12px 0; display: flex; align-items: center; gap: 10px; border: 0; background: transparent; color: var(--b-text); text-align: left; font-family: Rubik, system-ui, sans-serif; font-style: italic; font-weight: 700; font-size: 14px; text-transform: uppercase; }
+.b-fold-btn { width: 100%; min-height: 48px; padding: 14px 0; display: flex; align-items: center; gap: 10px; border: 0; background: transparent; color: var(--b-text); text-align: left; font-family: var(--g-head, Rubik), system-ui, sans-serif; font-style: italic; font-weight: 900; font-size: 16px; text-transform: uppercase; }
 .b-fold-btn svg { flex-shrink: 0; transition: transform 200ms ease; }
 .b-fold.b-open .b-fold-btn svg { transform: rotate(90deg); }
 .b-fold-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 240ms ease; }

@@ -522,8 +522,9 @@
 		h += '<div class="b-area-card">' + cardHtml( act ) + '</div>';
 
 		/* rest: ranking + folds */
-		h += '<div class="b-area-rest">' + rankingHtml( act, ready ) + '<div class="b-folds">' + sameFold( act ) +
-			fold( 'rarity', 'Every brainrot by rarity', '<div class="b-strip" id="b-strip-slot">' + ( stripNode ? '' : 'Loading…' ) + '</div>' ) + '</div></div>';
+		h += '<div class="b-area-rest">' + rankingHtml( act, ready ) + '</div>';
+		// the rarity chart: along the bottom, full width (it needs the room)
+		h += '<div class="b-area-foot"><div class="b-folds">' + fold( 'rarity', 'Every brainrot by rarity', '<div class="b-strip" id="b-strip-slot">' + ( stripNode ? '' : 'Loading…' ) + '</div>' ) + '</div></div>';
 		h += '</div></div>';
 
 		// keep focus and caret through the redraw
@@ -597,7 +598,7 @@
 			'<div class="b-two"><div class="b-fig"><div class="b-label">When maxed</div><div class="b-money">' + ( named ? fmt( maxed( a ) ) + '/s' : '—' ) + '</div></div>' +
 			'<div class="b-fig"><div class="b-label">Sell price</div><div class="b-money">' + ( named ? fmt( inc( a ) * ( D.valueMult || 20 ) ) : '—' ) + '</div></div></div>';
 
-		h += '<div class="b-folds">' + fold( 'plan', 'Upgrades and planning', planHtml( act ) ) + fold( 'how', 'How it\'s worked out', '<span class="b-num">' + esc( formula( a ) ) + '</span>' ) + '</div>';
+		h += '<div class="b-folds">' + fold( 'plan', 'Upgrades and planning', planHtml( act ) ) + sameFold( act ) + fold( 'how', 'How it\'s worked out', '<span class="b-num">' + esc( formula( a ) ) + '</span>' ) + '</div>';
 		return h + '</article>';
 	}
 
