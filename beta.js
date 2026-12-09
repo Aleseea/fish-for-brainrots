@@ -486,7 +486,6 @@
 		}
 
 		var h = '<div class="b-page-inner" style="display: flex; flex-direction: column; gap: 16px">';
-		h += '<div class="b-top" style="justify-content: flex-end"><button type="button" class="b-raise b-trade-btn" data-act="trade" aria-pressed="' + st.tradeOn + '">' + ( st.tradeOn ? 'Trade mode: on' : 'Trade mode: off' ) + '</button></div>';
 		h += '<div class="b-cols">';
 
 		/* top: squares + comparison or verdict */
@@ -547,6 +546,11 @@
 			}
 		}
 		placeStrip( act );
+		// the Trade mode button, on the page title's line
+		var slot = document.getElementById( 'b-trade-slot' );
+		if ( slot ) {
+			slot.innerHTML = '<button type="button" class="b-raise b-trade-btn" aria-pressed="' + st.tradeOn + '">' + ( st.tradeOn ? 'Trade mode: on' : 'Trade mode: off' ) + '</button>';
+		}
 	}
 
 	function cardHtml( act ) {
@@ -858,6 +862,14 @@
 	}
 
 	/* ---------- events ---------- */
+	var tradeSlot = document.getElementById( 'b-trade-slot' );
+	if ( tradeSlot ) {
+		tradeSlot.addEventListener( 'click', function ( e ) {
+			if ( st && e.target.closest( '.b-trade-btn' ) ) {
+				set( { tradeOn: !st.tradeOn, pickOpen: '' } );
+			}
+		} );
+	}
 	app.addEventListener( 'click', function ( e ) {
 		var dot = e.target.closest && e.target.closest( '.ffb-strip-dot' );
 		if ( dot && BR[ dot.getAttribute( 'data-name' ) ] ) {
