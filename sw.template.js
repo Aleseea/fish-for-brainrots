@@ -62,14 +62,18 @@ self.addEventListener( 'fetch', function ( e ) {
 		// the browser check with GitHub every time instead of reusing its own
 		// copy for up to 10 minutes (Pages sends max-age=600), so an update
 		// shows on the first refresh (2026-10-21)
+		// each page under its own name (the beta page must not replace the main one)
+		var page = /\/beta\.html$/.test( url.pathname ) ? 'beta.html' : 'index.html';
 		e.respondWith( fetch( req.url, { cache: 'no-cache', credentials: 'same-origin' } ).then( function ( res ) {
 			var copy = res.clone();
-			caches.open( CACHE ).then( function ( c ) {
-				c.put( 'index.html', copy );
-			} );
+			if ( res.ok ) {
+				caches.open( CACHE ).then( function ( c ) {
+					c.put( page, copy );
+				} );
+			}
 			return res;
 		} ).catch( function () {
-			return caches.match( 'index.html' );
+			return caches.match( page );
 		} ) );
 		return;
 	}
