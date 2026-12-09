@@ -211,5 +211,5 @@ img.b-picker-lead { object-fit: contain; }
 /* "Who earns the same": calc.css draws it (the classic page's look); these are its colours here */
 .b-root .ffb-same { --ffb-accent: #0094f8; --ffb-line: #38383d; color: var(--b-text); }
 html.theme-fandom-light .b-root .ffb-same { --ffb-accent: #0070c0; --ffb-line: #cfd1d8; }
-.b-root .ffb-same .b-same-mic { width: 22px; height: 22px; object-fit: contain; }
-.b-root .ffb-same .b-same-sw { width: 14px; height: 14px; border-radius: 4px; flex: 0 0 auto; }
+.b-root .ffb-same .ffb-same-micon { width: 22px; height: 22px; object-fit: contain; }
+.b-root .ffb-same .ffb-same-swatch { width: 14px; height: 14px; border-radius: 4px; flex: 0 0 auto; }
