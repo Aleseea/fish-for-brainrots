@@ -1,34 +1,48 @@
-/* The brainrot squares along the top: one row normally, or "I give", "I get" and
-   "Not in the trade" in trade mode. On a computer, squares drag between the three.
-   Props:
-     cards     [{ id, letter, pic, border, mut, traits, evo, level, side, aria }]
+/* Brainrot squares. Square is one; Squares is the Value beta's row (or "I give", "I get"
+   and "Not in the trade" in trade mode). My Brainrots (mine.js) uses Square too.
+
+   Square props:
+     c         { id, letter?, pic, border, mut, traits, evo, level, side?, aria }
                pic: a sprite style object (null = none chosen yet); border: the rarity colour;
-               mut: { src, alt } or null; traits: [{ src, alt }] strongest first;
-               evo: the evolution icon ('' for none); side: 'give', 'get' or ''
-     activeId  the selected square
-     tradeOn   trade mode
-     canAdd    false when there's no room for another
+               mut: { src } or null; traits: [{ src }] strongest first; evo: the evolution icon ('' for none)
+     on        selected;  role: 'tab' (aria-selected, the default) or 'button' (aria-pressed)
+     onPick
+     sideBar   show the trade side's coloured bar
+     tag       { text, bg }  a band across the top ("Move in", "Swap out"...), or null
+     cap, capColor  a line under the square (its $/s, say); with it, the square comes in a cell
+     drag      from useDragMove() (components/drag.js) to let it be dragged; dragging: this one is
+     dropProps handlers for dropping another square onto this one (drag.target(...))
+
+   Squares props:
+     cards     [Square's c, with side: 'give', 'get' or '']
+     activeId, tradeOn, canAdd
      sums      { give, get }  the "$1.2B/s" text over each side ('' when empty)
-     onPick    function ( id )
-     onAdd     function ( side )
-     onMove    function ( id, side )  a square dropped on another side */
+     onPick( id ), onAdd( side ), onMove( id, side )  a square dropped on another side */
 import { html, render } from 'ffb/ui';
-import { useState, useRef } from 'preact/hooks';
 import { Pic } from 'ffb/picker';
+import { useDragMove } from 'ffb/drag';
 
 const SIDE = { give: 'var(--b-orange)', get: 'var(--b-blue)' };
 
-function Square( { c, on, tradeOn, onPick, onDrag } ) {
-	return html`<button type="button" role="tab" class="b-sq" aria-selected=${ on } aria-label=${ c.aria } style=${ { borderColor: c.border } }
-		draggable=${ tradeOn ? 'true' : undefined } onDragStart=${ tradeOn ? ( e ) => onDrag( e, c.id ) : undefined }
-		onClick=${ () => onPick( c.id ) }>
+export function Square( { c, on, role, onPick, sideBar, tag, cap, capColor, drag, dragging, dropProps } ) {
+	const canDrag = !!drag && !!c.pic;
+	const sel = role === 'button' ? { 'aria-pressed': !!on } : { role: 'tab', 'aria-selected': !!on };
+	const sq = html`<button type="button" class=${ 'b-sq' + ( dragging ? ' b-sq-dragging' : '' ) + ( canDrag ? ' b-sq-grab' : '' ) } ...${ sel }
+		aria-label=${ c.aria + ( tag ? ', ' + tag.text : '' ) } style=${ { borderColor: c.border } }
+		draggable=${ canDrag ? 'true' : undefined } onDragStart=${ canDrag ? ( e ) => drag.start( e, c.id ) : undefined } onDragEnd=${ canDrag ? drag.end : undefined }
+		onClick=${ () => onPick( c.id ) } ...${ dropProps || {} }>
 		<${ Pic } style=${ c.pic } />
-		<span class="b-letter">${ c.letter }</span>
-		${ c.mut && html`<img class="b-mut" src=${ c.mut.src } alt="" referrerpolicy="no-referrer" loading="lazy" />` }
-		<span class="b-traits">${ c.traits.map( ( t ) => html`<img src=${ t.src } alt="" referrerpolicy="no-referrer" loading="lazy" />` ) }</span>
-		<span class="b-lv">${ c.evo && html`<img src=${ c.evo } alt="" referrerpolicy="no-referrer" loading="lazy" />` }<span>Lv ${ c.level }</span></span>
-		${ tradeOn && c.side && html`<span class="b-side" aria-hidden="true" style=${ { background: SIDE[ c.side ] } }></span>` }
+		${ c.letter && html`<span class="b-letter">${ c.letter }</span>` }
+		${ tag && html`<span class="b-sq-tag" style=${ { background: tag.bg } }>${ tag.text }</span>` }
+		${ c.mut && html`<img class=${ 'b-mut' + ( tag ? ' b-mut-low' : '' ) } draggable="false" src=${ c.mut.src } alt="" referrerpolicy="no-referrer" loading="lazy" />` }
+		<span class="b-traits">${ c.traits.map( ( t ) => html`<img draggable="false" src=${ t.src } alt="" referrerpolicy="no-referrer" loading="lazy" />` ) }</span>
+		<span class="b-lv">${ c.evo && html`<img draggable="false" src=${ c.evo } alt="" referrerpolicy="no-referrer" loading="lazy" />` }<span>Lv ${ c.level }</span></span>
+		${ sideBar && c.side && html`<span class="b-side" aria-hidden="true" style=${ { background: SIDE[ c.side ] } }></span>` }
 	</button>`;
+	if ( cap === undefined ) {
+		return sq;
+	}
+	return html`<div class="b-sq-cell" role="listitem">${ sq }<span class="b-sq-cap" style=${ { color: capColor } }>${ cap }</span></div>`;
 }
 
 function AddButton( { label, onAdd } ) {
@@ -36,50 +50,22 @@ function AddButton( { label, onAdd } ) {
 }
 
 export function Squares( { cards, activeId, tradeOn, canAdd, sums, onPick, onAdd, onMove } ) {
-	const drag = useRef( null );
-	const [ over, setOver ] = useState( null );
-	const onDrag = ( e, id ) => {
-		drag.current = id;
-		if ( e.dataTransfer ) {
-			e.dataTransfer.effectAllowed = 'move';
-			e.dataTransfer.setData( 'text/plain', String( id ) );
-		}
-	};
-	const end = () => {
-		drag.current = null;
-		setOver( null );
-	};
+	const d = useDragMove();
 	const grid = ( list, side, label ) => html`<div class="b-grid" role="tablist" aria-label=${ label }>
-		${ list.map( ( c ) => html`<${ Square } key=${ c.id } c=${ c } on=${ c.id === activeId } tradeOn=${ tradeOn } onPick=${ onPick } onDrag=${ onDrag } />` ) }
+		${ list.map( ( c ) => html`<${ Square } key=${ c.id } c=${ c } on=${ c.id === activeId } onPick=${ onPick } sideBar=${ tradeOn }
+			drag=${ tradeOn ? d : null } dragging=${ d.drag === c.id } />` ) }
 		${ canAdd && html`<${ AddButton } label=${ tradeOn ? 'Add a brainrot to ' + label : 'Add a brainrot' } onAdd=${ () => onAdd( side ) } />` }
 	</div>`;
 
 	if ( !tradeOn ) {
 		return grid( cards, '', 'Your brainrots' );
 	}
-	const zone = ( key, label, color, total ) => html`<div class=${ 'b-zone' + ( over === key ? ' b-over-' + key : '' ) }
-		onDragOver=${ ( e ) => {
-			if ( drag.current === null ) {
-				return;
-			}
-			e.preventDefault();
-			if ( over !== key ) {
-				setOver( key );
-			}
-		} }
-		onDrop=${ ( e ) => {
-			if ( drag.current === null ) {
-				return;
-			}
-			e.preventDefault();
-			const id = drag.current;
-			end();
-			onMove( id, key === 'out' ? '' : key );
-		} }>
+	const zone = ( key, label, color, total ) => html`<div class=${ 'b-zone' + ( d.over === key ? ' b-over-' + key : '' ) }
+		...${ d.zone( key, true, ( id ) => onMove( id, key === 'out' ? '' : key ) ) }>
 		<div class="b-zone-head"><b style=${ { color } }>${ label }</b><span>${ total || '' }</span></div>
 		${ grid( cards.filter( ( c ) => ( c.side || 'out' ) === key ), key === 'out' ? '' : key, label ) }
 	</div>`;
-	return html`<div class="b-trade-rows" onDragEnd=${ end }>
+	return html`<div class="b-trade-rows">
 		${ zone( 'give', 'I give', 'var(--b-orange)', sums.give ) }
 		${ zone( 'get', 'I get', 'var(--b-blue)', sums.get ) }
 		${ zone( 'out', 'Not in the trade', 'var(--b-soft)', '' ) }

@@ -5,11 +5,12 @@
    Props: D (the wiki's catalog), onStats() opens My stats, onClassic() switches back. */
 import { html, render } from 'ffb/ui';
 import { useState, useEffect, useRef } from 'preact/hooks';
-import { Picker, Pic } from 'ffb/picker';
-import { LevelBox } from 'ffb/level';
-import { EvoButton, EvoList } from 'ffb/evo';
-import { TraitGrid } from 'ffb/traits';
-import { parseCash } from 'ffb/plan';
+import { Pic } from 'ffb/picker';
+import { Square } from 'ffb/squares';
+import { BrainrotEditor } from 'ffb/editor';
+import { Fold } from 'ffb/fold';
+import { parseCash, MoneyInput } from 'ffb/plan';
+import { useDragMove } from 'ffb/drag';
 import { game, fmt, UNITS, spriteStyle, readProfile, saveProfileHours, readCollection, writeCollection } from 'ffb/game';
 
 const COLS_WIDE = 8, COLS_PHONE = 4;
@@ -41,62 +42,27 @@ function span( s ) {
 		s < 86400 ? Math.floor( s / 3600 ) + ' h ' + Math.round( ( s % 3600 ) / 60 ) + ' min' : s < 86400 * 365 ? Math.round( s / 86400 * 10 ) / 10 + ' days' : 'over a year';
 }
 
-/* ---- one square ---- */
-function Square( { r, g, on, tag, cap, capColor, wide, dragging, onPick, onDragStart, onDragEnd, onDropOn } ) {
-	const known = g.known( r );
+/* ---- what one square shows (components/squares.js draws it) ---- */
+function squareView( g, r ) {
 	const mi = g.mutIcon( r.mutation );
-	const ev = r.evo ? g.stages[ r.evo ].icon : '';
-	const aria = ( r.mutation !== g.defaultMut ? r.mutation + ' ' : '' ) + ( r.name || 'New brainrot' ) + ', ' + ( r.traits.join( ', ' ) || 'no traits' ) + ', ' +
-		( r.evo ? 'Evo ' + r.evo : 'not evolved' ) + ', level ' + r.level + ( tag ? ', ' + tag.text : '' );
-	return html`<div class="m-cell" role="listitem">
-		<button type="button" class=${ 'b-sq m-sq' + ( dragging ? ' m-dragging' : '' ) + ( wide && r.name ? ' m-grab' : '' ) } aria-pressed=${ !!on } aria-label=${ aria }
-			style=${ { borderColor: r.name ? g.rarityColor( r.name ) : 'var(--b-line)' } }
-			draggable=${ wide && r.name ? 'true' : 'false' }
-			onClick=${ onPick }
-			onDragStart=${ ( e ) => {
-				const dt = e.dataTransfer, box = e.currentTarget;
-				if ( dt ) {
-					dt.effectAllowed = 'move';
-					dt.setData( 'text/plain', String( r.id ) );
-					if ( dt.setDragImage ) {
-						const b = box.getBoundingClientRect();
-						dt.setDragImage( box, Math.round( e.clientX - b.left ), Math.round( e.clientY - b.top ) );
-					}
-				}
-				onDragStart();
-			} }
-			onDragEnd=${ onDragEnd }
-			onDragOver=${ ( e ) => onDropOn && e.preventDefault() }
-			onDrop=${ ( e ) => {
-				if ( onDropOn ) {
-					e.preventDefault();
-					e.stopPropagation();
-					onDropOn();
-				}
-			} }>
-			<${ Pic } style=${ r.name ? spriteStyle( r.name ) : null } />
-			${ tag && html`<span class="m-tag" style=${ { background: tag.bg } }>${ tag.text }</span>` }
-			${ mi && html`<img class="b-mut" draggable="false" src=${ mi } alt="" referrerpolicy="no-referrer" style=${ tag ? { top: '17px' } : null } />` }
-			<span class="b-traits">${ g.byBest( r.traits ).map( ( n ) => g.traitIcon( n ) && html`<img draggable="false" src=${ g.traitIcon( n ) } alt="" referrerpolicy="no-referrer" />` ) }</span>
-			<span class="b-lv">${ ev && html`<img draggable="false" src=${ ev } alt="" referrerpolicy="no-referrer" />` }<span>Lv ${ r.level }</span></span>
-		</button>
-		<span class="m-cap" style=${ { color: known ? capColor : 'var(--b-muted)' } }>${ r.name ? ( known ? cap : 'not on the wiki' ) : 'Choose one' }</span>
-	</div>`;
+	return {
+		id: r.id, level: r.level, pic: r.name ? spriteStyle( r.name ) : null,
+		border: r.name ? g.rarityColor( r.name ) : 'var(--b-line)',
+		mut: mi ? { src: mi } : null,
+		traits: g.byBest( r.traits ).map( ( n ) => ( { src: g.traitIcon( n ) } ) ).filter( ( x ) => x.src ),
+		evo: r.evo ? g.stages[ r.evo ].icon : '',
+		aria: ( r.mutation !== g.defaultMut ? r.mutation + ' ' : '' ) + ( r.name || 'New brainrot' ) + ', ' + ( r.traits.join( ', ' ) || 'no traits' ) + ', ' +
+			( r.evo ? 'Evo ' + r.evo : 'not evolved' ) + ', level ' + r.level
+	};
 }
 
 /* ---- the form ---- */
 function Editor( { r, g, D, full, edRef, onChange, onDone, onCancel, onAnother, onDup, onRemove } ) {
-	const [ evoOpen, setEvoOpen ] = useState( false );
 	const b = r.name && g.BR[ r.name ];
-	const mItem = g.mutationItems.find( ( m ) => m.key === r.mutation );
 	return html`<div class="m-form" ref=${ edRef } role="group" aria-label=${ r.name || 'New brainrot' }
 		onKeyDown=${ ( e ) => {
-			if ( e.key !== 'Escape' || ( e.target.getAttribute && e.target.getAttribute( 'role' ) === 'combobox' ) ) {
-				return;
-			}
-			if ( evoOpen ) {
-				setEvoOpen( false );
-			} else {
+			// Esc in a picker closes its list; anywhere else in the form it closes the form
+			if ( e.key === 'Escape' && !( e.target.getAttribute && e.target.getAttribute( 'role' ) === 'combobox' ) ) {
 				onCancel();
 			}
 		} }>
@@ -111,24 +77,9 @@ function Editor( { r, g, D, full, edRef, onChange, onDone, onCancel, onAnother, 
 			<button type="button" class="m-icon-btn m-x" aria-label="Close without saving" title="Close without saving" onClick=${ onCancel }>
 				<svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></button>
 		</div>
-		<div class="b-controls m-controls">
-			<${ Picker } id="m-pick-br" label="Brainrot" placeholder="Type a brainrot or a rarity" chosen=${ r.name } lead=${ null } items=${ g.brainrotItems }
-				onChoose=${ ( key ) => onChange( { name: key } ) } />
-			<${ Picker } id="m-pick-mut" label="Mutation" placeholder="Type a mutation" chosen=${ r.mutation }
-				lead=${ mItem ? ( mItem.icon ? { icon: mItem.icon } : { color: mItem.color } ) : null } items=${ g.mutationItems }
-				onChoose=${ ( key ) => onChange( { mutation: key } ) } />
-			<${ EvoButton } value=${ r.evo } stages=${ g.stages } open=${ evoOpen } label="Evolution" onToggle=${ () => setEvoOpen( !evoOpen ) } />
-			<${ LevelBox } id="m-level" value=${ r.level } min=${ 1 } max=${ D.maxLevel } label=${ 'Level, 1 to ' + D.maxLevel } onChange=${ ( n ) => onChange( { level: n } ) } />
-			${ evoOpen && html`<${ EvoList } value=${ r.evo } stages=${ g.stages } onChoose=${ ( i ) => {
-				setEvoOpen( false );
-				onChange( { evo: i } );
-			} } />` }
-		</div>
-		<${ TraitGrid } traits=${ g.traitsBest } picked=${ r.traits } max=${ D.maxTraits || 3 }
-			onToggle=${ ( name ) => {
-				const on = r.traits.indexOf( name ) >= 0;
-				onChange( { traits: on ? r.traits.filter( ( n ) => n !== name ) : r.traits.concat( [ name ] ).slice( 0, D.maxTraits || 3 ) } );
-			} } />
+		<${ BrainrotEditor } card=${ r } mutKey=${ r.mutation } brainrots=${ g.brainrotItems } mutations=${ g.mutationItems } stages=${ g.stages }
+			traits=${ g.traitsBest } maxTraits=${ D.maxTraits || 3 } maxLevel=${ D.maxLevel } idp="m"
+			onChange=${ ( p ) => onChange( p.mut !== undefined ? { mutation: p.mut } : p ) } />
 		<div class="m-switch-row">
 			<div><b>${ r.inBase ? 'In my base' : 'In storage' }</b>${ !r.inBase && full && html`<small class="m-warn">Your base is full: one will need to come out.</small>` }</div>
 			<button type="button" role="switch" class="m-switch" aria-checked=${ !!r.inBase } aria-label="In my base" onClick=${ () => onChange( { inBase: !r.inBase } ) }><span></span></button>
@@ -161,12 +112,9 @@ export function MyBrainrots( { D, onStats, onClassic } ) {
 	const [ sort, setSort ] = useState( 'now' );
 	const [ q, setQ ] = useState( '' );
 	const [ nudgeOff, setNudgeOff ] = useState( false );
-	const [ earnOpen, setEarnOpen ] = useState( false );
 	const [ earnText, setEarnText ] = useState( '' );
 	const [ unit, setUnit ] = useState( 11 );
-	const [ unitsOpen, setUnitsOpen ] = useState( false );
-	const [ drag, setDrag ] = useState( 0 );
-	const [ over, setOver ] = useState( '' );
+	const dr = useDragMove();
 	const [ dropNote, setDropNote ] = useState( '' );
 	const [ scrollTick, setScrollTick ] = useState( 0 );
 	const edEl = useRef( null );
@@ -267,8 +215,6 @@ export function MyBrainrots( { D, onStats, onClassic } ) {
 		open( r, true );
 	};
 	const moveTo = ( id, toBase, onto ) => {
-		setDrag( 0 );
-		setOver( '' );
 		setDropNote( '' );
 		const d = rows.find( ( r ) => r.id === id );
 		if ( !d || !!d.inBase === toBase ) {
@@ -311,14 +257,12 @@ export function MyBrainrots( { D, onStats, onClassic } ) {
 	const grid = ( list, toBase ) => {
 		const cols = wide ? COLS_WIDE : COLS_PHONE;
 		const cells = list.map( ( r ) => {
-			const c = cap( r );
-			return html`<${ Square } key=${ r.id } r=${ r } g=${ g } on=${ r.id === sel } tag=${ tagOf( r ) } cap=${ c[ 0 ] } capColor=${ c[ 1 ] } wide=${ wide } dragging=${ drag === r.id }
+			const c = cap( r ), known = g.known( r );
+			return html`<${ Square } key=${ r.id } c=${ squareView( g, r ) } role="button" on=${ r.id === sel } tag=${ tagOf( r ) }
+				cap=${ r.name ? ( known ? c[ 0 ] : 'not on the wiki' ) : 'Choose one' } capColor=${ known ? c[ 1 ] : 'var(--b-muted)' }
 				onPick=${ () => ( r.id === sel ? close() : open( r, false ) ) }
-				onDragStart=${ () => setDrag( r.id ) } onDragEnd=${ () => {
-					setDrag( 0 );
-					setOver( '' );
-				} }
-				onDropOn=${ drag && drag !== r.id ? () => moveTo( drag, !!r.inBase, r ) : null } />`;
+				drag=${ wide ? dr : null } dragging=${ dr.drag === r.id }
+				dropProps=${ dr.target( dr.drag !== null && dr.drag !== r.id, ( id ) => moveTo( id, !!r.inBase, r ) ) } />`;
 		} );
 		// phone: the form opens under the tapped square's row
 		if ( !wide && cur ) {
@@ -330,31 +274,12 @@ export function MyBrainrots( { D, onStats, onClassic } ) {
 		return cells;
 	};
 	const zone = ( key, toBase ) => {
-		const d = drag ? rows.find( ( r ) => r.id === drag ) : null;
+		const d = dr.drag !== null ? rows.find( ( r ) => r.id === dr.drag ) : null;
 		const live = !!d && !!d.inBase !== toBase;
-		return {
-			cls: 'm-zone' + ( live ? ' m-zone-live' : '' ) + ( live && over === key ? ' m-zone-over' : '' ),
-			onDragOver: ( e ) => {
-				if ( live ) {
-					e.preventDefault();
-					if ( over !== key ) {
-						setOver( key );
-					}
-				}
-			},
-			onDragLeave: ( e ) => {
-				if ( over === key && !( e.relatedTarget && e.currentTarget.contains( e.relatedTarget ) ) ) {
-					setOver( '' );
-				}
-			},
-			onDrop: ( e ) => {
-				if ( live ) {
-					e.preventDefault();
-					moveTo( drag, toBase, null );
-				}
-			},
+		return Object.assign( dr.zone( key, live, ( id ) => moveTo( id, toBase, null ) ), {
+			cls: 'm-zone' + ( live ? ' m-zone-live' : '' ) + ( live && dr.over === key ? ' m-zone-over' : '' ),
 			hint: toBase && dropNote ? dropNote : live && wide ? ( toBase ? ( usedSlots >= SLOTS ? 'Full: drop it on the one it should replace' : 'Drop here to put it in your base' ) : 'Drop here to put it in storage' ) : ''
-		};
+		} );
 	};
 	const baseList = order( rows.filter( ( r ) => r.inBase ) ), storeList = order( rows.filter( ( r ) => !r.inBase ) );
 	const zb = zone( 'base', true ), zs = zone( 'store', false );
@@ -387,22 +312,13 @@ export function MyBrainrots( { D, onStats, onClassic } ) {
 				setProfile( readProfile() );
 			} }>${ p[ 1 ] }</button>` ) }
 		</div>
-		<div class="m-fold">
-			<button type="button" class="m-fold-btn" aria-expanded=${ earnOpen } onClick=${ () => {
-				setEarnOpen( !earnOpen );
-				setUnitsOpen( false );
-			} }><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5l6 4.5-6 4.5z" fill="currentColor" /></svg>How long to earn</button>
-			${ earnOpen && html`<div class="m-earn">
-				<div class="m-earn-row">
-					<input type="text" inputmode="decimal" value=${ earnText } onInput=${ ( e ) => setEarnText( e.currentTarget.value ) } placeholder="Amount, e.g. 2.5" aria-label="Amount to earn" />
-					<button type="button" class="m-unit" aria-expanded=${ unitsOpen } aria-label=${ 'Money unit: ' + UNITS[ unit ][ 1 ] } onClick=${ () => setUnitsOpen( !unitsOpen ) }>${ UNITS[ unit ][ 0 ] || '—' }</button>
-					${ unitsOpen && html`<div class="m-units" role="group" aria-label="Money units">${ UNITS.map( ( u, i ) => html`<button type="button" class="b-tile" aria-selected=${ i === unit } onClick=${ () => {
-						setUnit( i );
-						setUnitsOpen( false );
-					} }><b>${ u[ 0 ] || '—' }</b><small>${ u[ 1 ] }</small></button>` ) }</div>` }
+		<div class="b-folds m-earn-fold">
+			<${ Fold } title="How long to earn" open=${ false }>
+				<div class="m-earn">
+					<${ MoneyInput } id="m-earn" label="Amount to earn" text=${ earnText } onText=${ setEarnText } units=${ UNITS } unit=${ unit } onUnit=${ setUnit } />
+					<span style=${ { color: earn[ 1 ] } }>${ earn[ 0 ] }</span>
 				</div>
-				<span style=${ { color: earn[ 1 ] } }>${ earn[ 0 ] }</span>
-			</div>` }
+			<//>
 		</div>
 	</section>`;
 
@@ -437,13 +353,13 @@ export function MyBrainrots( { D, onStats, onClassic } ) {
 		${ !list.length && html`<p class="m-empty">${ empty }</p>` }
 		<div class=${ 'm-grid' + ( wide ? ' m-grid-wide' : '' ) } role="list">
 			${ grid( list, toBase ) }
-			${ !needle && ( toBase ? usedSlots < SLOTS : true ) && html`<div class="m-cell" role="listitem">
+			${ !needle && ( toBase ? usedSlots < SLOTS : true ) && html`<div class="b-sq-cell" role="listitem">
 				<button type="button" class="b-add" aria-label=${ toBase ? 'Add a brainrot to your base' : 'Add a brainrot to storage' } onClick=${ () => add( toBase ) }>+</button>
-				<span class="m-cap" style="color: var(--b-faint)">Add</span></div>` }
-			${ !needle && toBase && usedSlots >= SLOTS && html`<div class="m-cell" role="listitem">
+				<span class="b-sq-cap" style="color: var(--b-faint)">Add</span></div>` }
+			${ !needle && toBase && usedSlots >= SLOTS && html`<div class="b-sq-cell" role="listitem">
 				<div class="m-full" title="Your base is full. Switch one out to make room, or add a new one to storage.">
 					<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2" /></svg><b>Full</b></div>
-				<span class="m-cap" style="color: var(--b-faint)">${ usedSlots } / ${ SLOTS } slots</span></div>` }
+				<span class="b-sq-cap" style="color: var(--b-faint)">${ usedSlots } / ${ SLOTS } slots</span></div>` }
 		</div>
 	</section>`;
 

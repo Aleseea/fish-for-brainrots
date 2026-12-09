@@ -15,24 +15,14 @@
 	var STATE_KEY = 'ffb-beta';
 	var LETTERS = 'ABCDEF';
 	var ORD = [ '1st', '2nd', '3rd', '4th', '5th', '6th' ];
-	var SUFFIXES = [ [ 1e45, 'Qad' ], [ 1e42, 'Td' ], [ 1e39, 'Dd' ], [ 1e36, 'Ud' ], [ 1e33, 'Dc' ], [ 1e30, 'No' ], [ 1e27, 'Oc' ],
-		[ 1e24, 'Sp' ], [ 1e21, 'Sx' ], [ 1e18, 'Qi' ], [ 1e15, 'Qa' ], [ 1e12, 'T' ], [ 1e9, 'B' ], [ 1e6, 'M' ], [ 1e3, 'K' ] ];
-	var UNITS = [ [ '', 'none', 1 ], [ 'K', 'thousand', 1e3 ], [ 'M', 'million', 1e6 ], [ 'B', 'billion', 1e9 ], [ 'T', 'trillion', 1e12 ],
-		[ 'Qa', 'quadrillion', 1e15 ], [ 'Qi', 'quintillion', 1e18 ], [ 'Sx', 'sextillion', 1e21 ], [ 'Sp', 'septillion', 1e24 ],
-		[ 'Oc', 'octillion', 1e27 ], [ 'No', 'nonillion', 1e30 ], [ 'Dc', 'decillion', 1e33 ], [ 'Ud', 'undecillion', 1e36 ],
-		[ 'Dd', 'duodecillion', 1e39 ], [ 'Td', 'tredecillion', 1e42 ], [ 'Qad', 'quattuordecillion', 1e45 ] ];
-	// the colour blends a mutation may have instead of one colour (as personal-common.js)
-	var BLENDS = {
-		rainbow: 'linear-gradient(135deg, #ef4444, #f59e0b, #eab308, #22c55e, #3b82f6, #a855f7)',
-		'fire-ice': 'linear-gradient(135deg, #ef4444 50%, #60a5fa 50%)',
-		party: 'linear-gradient(135deg, #ec4899, #f59e0b, #22c55e, #3b82f6)'
-	};
+	var UNITS = null; // money units (components/game.js)
 	var SHADOW = 'box-shadow: 0 3px 8px rgba(0,0,0,0.45)';
 
 	var app = document.getElementById( 'b-app' );
 	var statusEl = document.getElementById( 'b-status' );
 	var D = null; // the catalog
-	var BRS = [], BR = {}, MUTS = [], TRAITS = [], TM = {}, TRAITS_BEST = [], TRAIT_I = {};
+	var GM = null, G = null; // components/game.js and its figures for D
+	var BRS = [], BR = {}, MUTS = [], TRAITS = [], TM = {}, TRAIT_I = {};
 	var sameMod = null, sameNode = null, sameCat = null; // components/same.js (Preact), loaded on start
 	var edMod = null, edNode = null, ED = null, planMod = null, planNode = null; // components/editor.js (Preact): the brainrot editor
 	var sqMod = null, sqNode = null, tradeMod = null, tradeNode = null; // components/squares.js and trade.js
@@ -47,74 +37,39 @@
 		} );
 	}
 	function fmt( v ) {
-		if ( !isFinite( v ) ) {
-			return '—';
-		}
-		for ( var i = 0; i < SUFFIXES.length; i++ ) {
-			if ( v >= SUFFIXES[ i ][ 0 ] ) {
-				var t = Math.floor( v / SUFFIXES[ i ][ 0 ] * 10 ) / 10;
-				return '$' + String( t ).replace( /\.0$/, '' ) + SUFFIXES[ i ][ 1 ];
-			}
-		}
-		return '$' + Math.round( v );
+		return GM.fmt( v );
 	}
 	function pStr( x ) {
 		return x >= 99.5 && x < 100 ? 'over 99' : x >= 10 ? String( Math.round( x ) ) : String( Math.round( x * 10 ) / 10 );
 	}
 	function icon( path, w ) {
-		if ( !path ) {
-			return '';
-		}
-		return window.ffbIconUrl ? ( window.ffbIconUrl( path, w || 40 ) || '' ) : '';
+		return GM.icon( path, w );
 	}
 	function paint( c ) {
-		return c && BLENDS[ c ] ? BLENDS[ c ] : ( c || '#8a8a90' );
+		return GM.paint( c );
 	}
 
-	/* ---------- the game's maths (Module:Brainrot) ---------- */
+	/* ---------- the game's maths: components/game.js (the same as Module:Brainrot) ---------- */
 	function growth( L ) {
-		var from = D.highGrowthFrom || D.maxLevel + 1;
-		return L < from ? Math.pow( D.growth, L - 1 ) : Math.pow( D.growth, from - 2 ) * Math.pow( D.highGrowth, L - from + 1 );
+		return G.growth( L );
 	}
 	function priceCurve( L ) {
-		var from = D.newCostFrom || D.maxLevel + 1, late = D.lateCostFrom || D.maxLevel + 1, mid = D.midCostFrom || from, g = D.costGrowth;
-		if ( L < mid ) {
-			return Math.pow( g, L - 1 );
-		}
-		if ( L < from ) {
-			return Math.pow( g, mid - 2 ) * Math.pow( D.midCostGrowth, L - mid + 1 );
-		}
-		if ( L < late ) {
-			return D.newCostStart * Math.pow( D.newCostGrowth, L - from );
-		}
-		return D.newCostStart * Math.pow( D.newCostGrowth, late - 1 - from ) * D.lateCostStep * Math.pow( D.lateCostGrowth, L - late );
+		return G.priceCurve( L );
 	}
 	function evoF( e ) {
-		return e ? D.evolutions[ e ] : 1;
+		return G.evoF( e );
 	}
 	function evoPrice( e ) {
-		if ( !e ) {
-			return 1;
-		}
-		var p = D.evoPrices && D.evoPrices[ e ];
-		return typeof p === 'number' ? p : Math.sqrt( D.evolutions[ e ] );
+		return G.evoPrice( e );
 	}
 	function climb( strength, stage, from, to ) {
-		var t = 0;
-		for ( var L = from; L < to; L++ ) {
-			t += priceCurve( L );
-		}
-		return strength * evoPrice( stage ) * t;
+		return G.climb( strength, stage, from, to );
 	}
 	function base( c ) {
-		return c.name && BR[ c.name ] ? BR[ c.name ][ 2 ] : 0;
+		return G.base( c );
 	}
 	function total( c ) {
-		var s = ( c.mut ? MUTS[ c.mut ][ 1 ] : 0 );
-		c.traits.forEach( function ( n ) {
-			s += TM[ n ] ? TM[ n ][ 1 ] : 0;
-		} );
-		return s || 1;
+		return G.total( { mutation: MUTS[ c.mut ][ 0 ], traits: c.traits } );
 	}
 	function inc( c ) {
 		return base( c ) * total( c ) * evoF( c.evo ) * growth( c.level );
@@ -643,9 +598,13 @@
 		var c = act || blank( 0 );
 		edMod.mountBrainrotEditor( edNode, {
 			key: c.id, // another card starts with its lists closed
-			card: c, brainrots: ED.brainrots, mutations: ED.mutations, mutLead: ED.mutLead, stages: ED.stages,
+			card: c, mutKey: MUTS[ c.mut ][ 0 ], brainrots: ED.brainrots, mutations: ED.mutations, stages: ED.stages,
 			traits: ED.traits, maxTraits: D.maxTraits || 3, maxLevel: D.maxLevel,
 			onChange: function ( patch ) {
+				// the mutation picker reports the mutation's name; cards keep its index
+				if ( patch.mut !== undefined ) {
+					patch = { mut: G.MUT[ patch.mut ] ? G.MUT[ patch.mut ].i : 0 };
+				}
 				edit( function ( x ) {
 					return Object.assign( x, patch );
 				} );
@@ -842,6 +801,17 @@
 			throw new Error( 'no calculator data' );
 		}
 		D = JSON.parse( el.textContent );
+		import( 'ffb/game' ).then( function ( m ) {
+			GM = m;
+			G = m.game( D );
+			UNITS = m.UNITS;
+			begin( offlineAt );
+		} ).catch( function () {
+			statusEl.textContent = 'This page needs a newer browser.';
+			statusEl.className = 'b-status b-bad';
+		} );
+	}
+	function begin( offlineAt ) {
 		BRS = D.brainrots.filter( function ( b ) {
 			return b[ 2 ] != null;
 		} ).sort( function ( x, y ) {
@@ -861,9 +831,7 @@
 		TRAITS.forEach( function ( t, i ) {
 			TRAIT_I[ t[ 0 ] ] = i;
 		} );
-		TRAITS_BEST = TRAITS.slice().sort( function ( a, b ) {
-			return b[ 1 ] - a[ 1 ];
-		} );
+
 		// the catalog "Who earns the same" works from (one object, so it works the versions out once)
 		sameCat = {
 			maxTraits: D.maxTraits || 3,
@@ -874,32 +842,8 @@
 				return { name: t[ 0 ], mult: t[ 1 ], icon: icon( D.traitIcons[ t[ 0 ] ] ) || '' };
 			} )
 		};
-		// the brainrot editor's lists, built once
-		var S = window.FFB_SPRITE;
-		ED = {
-			brainrots: BRS.map( function ( r ) {
-				var k = S && S.index[ r[ 0 ] ];
-				return { key: r[ 0 ], name: r[ 0 ], meta: r[ 1 ], metaColor: D.rarityColors[ r[ 1 ] ] || 'var(--b-muted)', right: fmt( r[ 2 ] ) + '/s', hay: ( r[ 0 ] + ' ' + r[ 1 ] ).toLowerCase(),
-					pic: k == null ? null : { backgroundRepeat: 'no-repeat', backgroundSize: ( S.cols * 100 ) + '% ' + ( S.rows * 100 ) + '%',
-						backgroundPosition: ( k % S.cols ) / ( S.cols - 1 ) * 100 + '% ' + Math.floor( k / S.cols ) / ( S.rows - 1 ) * 100 + '%' } };
-			} ),
-			mutations: MUTS.map( function ( m, i ) {
-				return { key: String( i ), name: m[ 0 ], mult: m[ 1 ], right: '×' + m[ 1 ], icon: icon( D.mutationIcons[ m[ 0 ] ] ), color: paint( D.mutationColors[ m[ 0 ] ] || '#8a8a90' ), hay: m[ 0 ].toLowerCase() };
-			} ).sort( function ( x, y ) {
-				return y.mult - x.mult || ( x.name < y.name ? -1 : 1 ); // best first
-			} ),
-			mutLead: function ( i ) {
-				var n = MUTS[ i ][ 0 ], ic = icon( D.mutationIcons[ n ] );
-				return ic ? { icon: ic } : { color: paint( D.mutationColors[ n ] || '#8a8a90' ) };
-			},
-			stages: [],
-			traits: TRAITS_BEST.map( function ( t ) {
-				return { name: t[ 0 ], mult: t[ 1 ], icon: icon( D.traitIcons[ t[ 0 ] ] ) };
-			} )
-		};
-		for ( var e = 0; e <= D.maxEvolution; e++ ) {
-			ED.stages.push( { i: e, name: evoName( e ), icon: e ? icon( D.evolutionIcons[ e - 1 ] ) : '', mult: Math.round( evoF( e ) * 100 ) / 100 } );
-		}
+		// the brainrot editor's lists (components/game.js)
+		ED = { brainrots: G.brainrotItems, mutations: G.mutationItems, stages: G.stages, traits: G.traitsBest };
 		if ( !sqMod ) {
 			import( 'ffb/squares' ).then( function ( m ) {
 				sqMod = m;

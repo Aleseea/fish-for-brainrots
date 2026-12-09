@@ -50,8 +50,11 @@ function Target( { evo, level, maxLevel, stages, reach } ) {
 	</div>`;
 }
 
-function Cash( { units, unit, onUnit, cashResult } ) {
-	const [ text, setText ] = useState( '' );
+/* An amount of money and its unit: the box, the unit button and the grid of units, which
+   opens over what's below and closes on a tap outside. Used by "What can my cash do?"
+   here and "How long to earn" on My Brainrots.
+   Props: id, label, text, onText( text ), units, unit, onUnit( i ) */
+export function MoneyInput( { id, label, text, onText, units, unit, onUnit } ) {
 	const [ open, setOpen ] = useState( false );
 	const box = useRef( null );
 	useEffect( () => {
@@ -66,23 +69,28 @@ function Cash( { units, unit, onUnit, cashResult } ) {
 		document.addEventListener( 'pointerdown', away );
 		return () => document.removeEventListener( 'pointerdown', away );
 	}, [ open ] );
-	const res = !text.trim() ? { text: 'Type an amount and pick its unit, like 2.5 and Qa.', color: 'var(--b-muted)' } :
-		parseCash( text, units, unit ) === null ? { text: 'That amount isn\'t clear. Type a number and pick its unit.', color: 'var(--b-orange)' } :
-		cashResult( parseCash( text, units, unit ) );
 	const u = units[ unit ];
-	return html`<div class="b-plan-sub" ref=${ box }>
-		<label for="b-cash">What can my cash do?</label>
-		<div class="b-cash-row">
-			<input id="b-cash" type="text" inputmode="decimal" autocomplete="off" placeholder="Amount, e.g. 2.5" value=${ text } onInput=${ ( e ) => setText( e.currentTarget.value ) } />
-			<button type="button" class="b-raise b-unit-btn" aria-haspopup="listbox" aria-expanded=${ open } aria-label=${ 'Money unit: ' + ( u[ 0 ] ? u[ 0 ] + ', ' + u[ 1 ] : 'none' ) }
-				onClick=${ () => setOpen( !open ) }><span>${ u[ 0 ] || '—' }</span><${ Chevron } open=${ open } /></button>
-		</div>
-		${ open && html`<div class="b-grid-list" role="listbox" aria-label="Money units">
+	return html`<div class="b-cash-row" ref=${ box }>
+		<input id=${ id } type="text" inputmode="decimal" autocomplete="off" placeholder="Amount, e.g. 2.5" aria-label=${ label } value=${ text } onInput=${ ( e ) => onText( e.currentTarget.value ) } />
+		<button type="button" class="b-raise b-unit-btn" aria-haspopup="listbox" aria-expanded=${ open } aria-label=${ 'Money unit: ' + ( u[ 0 ] ? u[ 0 ] + ', ' + u[ 1 ] : 'none' ) }
+			onClick=${ () => setOpen( !open ) }><span>${ u[ 0 ] || '—' }</span><${ Chevron } open=${ open } /></button>
+		${ open && html`<div class="b-grid-list b-units-over" role="listbox" aria-label="Money units">
 			${ units.map( ( x, i ) => html`<button type="button" role="option" class="b-tile" key=${ i } aria-selected=${ i === unit } onClick=${ () => {
 				setOpen( false );
 				onUnit( i );
 			} }><b>${ x[ 0 ] || '—' }</b><small>${ x[ 1 ] }</small></button>` ) }
 		</div>` }
+	</div>`;
+}
+
+function Cash( { units, unit, onUnit, cashResult } ) {
+	const [ text, setText ] = useState( '' );
+	const res = !text.trim() ? { text: 'Type an amount and pick its unit, like 2.5 and Qa.', color: 'var(--b-muted)' } :
+		parseCash( text, units, unit ) === null ? { text: 'That amount isn\'t clear. Type a number and pick its unit.', color: 'var(--b-orange)' } :
+		cashResult( parseCash( text, units, unit ) );
+	return html`<div class="b-plan-sub">
+		<label for="b-cash">What can my cash do?</label>
+		<${ MoneyInput } id="b-cash" label="Amount of cash" text=${ text } onText=${ setText } units=${ units } unit=${ unit } onUnit=${ onUnit } />
 		<span style=${ { color: res.color } }>${ res.text }</span>
 	</div>`;
 }

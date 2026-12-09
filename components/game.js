@@ -80,9 +80,39 @@ export function game( D ) {
 	for ( let e = 0; e <= D.maxEvolution; e++ ) {
 		stages.push( { i: e, name: e ? 'Evo ' + e : 'Not evolved', icon: e ? icon( D.evolutionIcons[ e - 1 ] ) : '', mult: Math.round( evoF( e ) * 100 ) / 100 } );
 	}
+	// what the +1 upgrade bought AT level L costs, per unit of strength (Module:Brainrot p._price)
+	const priceCurve = ( L ) => {
+		const from = D.newCostFrom || D.maxLevel + 1, late = D.lateCostFrom || D.maxLevel + 1, mid = D.midCostFrom || from, c = D.costGrowth;
+		if ( L < mid ) {
+			return Math.pow( c, L - 1 );
+		}
+		if ( L < from ) {
+			return Math.pow( c, mid - 2 ) * Math.pow( D.midCostGrowth, L - mid + 1 );
+		}
+		if ( L < late ) {
+			return D.newCostStart * Math.pow( D.newCostGrowth, L - from );
+		}
+		return D.newCostStart * Math.pow( D.newCostGrowth, late - 1 - from ) * D.lateCostStep * Math.pow( D.lateCostGrowth, L - late );
+	};
+	// what an evolution multiplies upgrade prices by
+	const evoPrice = ( e ) => {
+		if ( !e ) {
+			return 1;
+		}
+		const p = D.evoPrices && D.evoPrices[ e ];
+		return typeof p === 'number' ? p : Math.sqrt( D.evolutions[ e ] );
+	};
+	// the cost of levels from..to-1 at evolution `stage`, for strength = base x total
+	const climb = ( strength, stage, from, to ) => {
+		let t = 0;
+		for ( let L = from; L < to; L++ ) {
+			t += priceCurve( L );
+		}
+		return strength * evoPrice( stage ) * t;
+	};
 	const traitsBest = D.traits.slice().sort( ( a, b ) => b[ 1 ] - a[ 1 ] );
 	g = {
-		D, BR, MUT, TM, defaultMut, growth, evoF, base, total, known, stages,
+		D, BR, MUT, TM, defaultMut, growth, evoF, base, total, known, stages, priceCurve, evoPrice, climb,
 		inc: ( r ) => base( r ) * total( r ) * evoF( r.evo ) * growth( r.level ),
 		maxed: ( r ) => base( r ) * total( r ) * evoF( D.maxEvolution ) * growth( D.maxLevel ),
 		lv1: ( r ) => base( r ) * total( r ),

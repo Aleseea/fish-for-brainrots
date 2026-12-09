@@ -1,13 +1,15 @@
-/* The brainrot editor: brainrot, mutation, evolution, level and traits.
+/* The brainrot editor: brainrot, mutation, evolution, level and traits. The Value beta's
+   card and My Brainrots' form both use it.
    Props:
-     card       { name, mut, evo, level, traits: [names] }
+     card       { name, evo, level, traits: [names] }
+     mutKey     the chosen mutation's key in `mutations`
      brainrots  Picker items for the brainrot list
-     mutations  Picker items for the mutation list (best first); key = mutation index as text
-     mutLead    function ( mutIndex ) -> { icon } or { color }
+     mutations  Picker items for the mutation list (best first), each with icon or color
      stages     evolution stages [{ i, name, icon, mult }], 0 (none) to the highest
      traits     [{ name, mult, icon }] strongest first;  maxTraits
      maxLevel
-     onChange   function ( patch )  e.g. { level: 150 } or { traits: [...] } */
+     idp        a prefix for the fields' ids (two editors can be on one page)
+     onChange   function ( patch )  e.g. { level: 150 }, { traits: [...] }, { mut: key } */
 import { html, render } from 'ffb/ui';
 import { useState } from 'preact/hooks';
 import { Picker } from 'ffb/picker';
@@ -16,16 +18,18 @@ import { EvoButton, EvoList } from 'ffb/evo';
 import { TraitGrid } from 'ffb/traits';
 
 export function BrainrotEditor( props ) {
-	const { card, brainrots, mutations, mutLead, stages, traits, maxTraits, maxLevel, onChange } = props;
+	const { card, mutKey, brainrots, mutations, stages, traits, maxTraits, maxLevel, onChange } = props;
+	const idp = props.idp || 'b';
 	const [ evoOpen, setEvoOpen ] = useState( false );
-	const mutName = ( mutations.find( ( m ) => m.key === String( card.mut ) ) || {} ).name || '';
+	const m = mutations.find( ( x ) => x.key === mutKey );
+	const lead = m ? ( m.icon ? { icon: m.icon } : { color: m.color } ) : null;
 	return html`<div class="b-controls">
-			<${ Picker } id="b-pick-br" label="Brainrot" placeholder="Choose a brainrot" chosen=${ card.name } lead=${ null } items=${ brainrots }
+			<${ Picker } id=${ idp + '-pick-br' } label="Brainrot" placeholder="Choose a brainrot" chosen=${ card.name } lead=${ null } items=${ brainrots }
 				onChoose=${ ( key ) => onChange( { name: key } ) } />
-			<${ Picker } id="b-pick-mut" label="Mutation" placeholder="Type a mutation" chosen=${ mutName } lead=${ mutLead( card.mut ) } items=${ mutations }
-				onChoose=${ ( key ) => onChange( { mut: Number( key ) } ) } />
+			<${ Picker } id=${ idp + '-pick-mut' } label="Mutation" placeholder="Type a mutation" chosen=${ m ? m.name : '' } lead=${ lead } items=${ mutations }
+				onChoose=${ ( key ) => onChange( { mut: key } ) } />
 			<${ EvoButton } value=${ card.evo } stages=${ stages } open=${ evoOpen } label="Evolution" onToggle=${ () => setEvoOpen( !evoOpen ) } />
-			<${ LevelBox } id="b-lv-level" value=${ card.level } min=${ 1 } max=${ maxLevel } label=${ 'Level, 1 to ' + maxLevel }
+			<${ LevelBox } id=${ idp + '-lv-level' } value=${ card.level } min=${ 1 } max=${ maxLevel } label=${ 'Level, 1 to ' + maxLevel }
 				onChange=${ ( n ) => onChange( { level: n } ) } />
 			${ evoOpen && html`<${ EvoList } value=${ card.evo } stages=${ stages } onChoose=${ ( i ) => {
 				setEvoOpen( false );
