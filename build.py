@@ -170,22 +170,18 @@ for name, pat in (('site.css', r'href="site\.css(\?v=[0-9a-f]+)?"'), ('game.css'
     open(path, 'w').write(text)
 css_ver = stamped['site.css']
 
-# the beta page (beta.html: the combined Value + Trade page) and its files
+# the beta panel (#beta: the combined Value + Trade page) and its files, in index.html
+# (beta.html only forwards there)
 for name, pat in (('beta.css', r'href="beta\.css(\?v=[0-9a-f]+)?"'), ('beta.js', r'src="beta\.js(\?v=[0-9a-f]+)?"'),
-        ('sprite.js', r'src="sprite\.js(\?v=[0-9a-f]+)?"'), ('icons.js', r'src="icons\.js(\?v=[0-9a-f]+)?"')):
-    v = stamped.get(name) or hashlib.sha256(open(os.path.join(HERE, name), 'rb').read()).hexdigest()[:10]
+        ('sprite.js', r'src="sprite\.js(\?v=[0-9a-f]+)?"')):
+    v = hashlib.sha256(open(os.path.join(HERE, name), 'rb').read()).hexdigest()[:10]
     stamped[name] = v
-    path = os.path.join(HERE, 'beta.html')
+    path = os.path.join(HERE, 'index.html')
     attr = 'href' if name.endswith('.css') else 'src'
     text, n = re.subn(pat, '%s="%s?v=%s"' % (attr, name, v), open(path).read())
     if n != 1:
-        raise SystemExit('could not stamp the version into beta.html (%s)' % name)
+        raise SystemExit('could not stamp the version into index.html (%s)' % name)
     open(path, 'w').write(text)
-path = os.path.join(HERE, 'beta.html')
-text, n = re.subn(r'href="calc\.css(\?v=[0-9a-f]+)?"', 'href="calc.css?v=%s"' % ver, open(path).read())
-if n != 1:
-    raise SystemExit('could not stamp the version into beta.html (calc.css)')
-open(path, 'w').write(text)
 
 # the service worker caches exactly the versioned files index.html names;
 # a new version of any of them is a new cache, and the old one is dropped

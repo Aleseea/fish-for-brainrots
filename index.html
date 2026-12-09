@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="calc.css?v=08337d638a">
 <link rel="stylesheet" href="game.css?v=00454593fa">
 <link rel="stylesheet" href="craft.css?v=4dd206c3aa">
+<link rel="stylesheet" href="beta.css?v=cb69d0e066">
 </head>
 <body>
 <div class="mk-world" aria-hidden="true">
@@ -60,6 +61,7 @@
 		<a role="tab" href="#collection" id="tab-collection" data-n="4">Profile</a>
 		<a role="tab" href="#codes" id="tab-codes" data-n="5">Codes</a>
 		<a role="tab" href="#catch" id="tab-catch" class="mk-sub-tab">What can I catch?</a>
+		<a role="tab" href="#beta" id="tab-beta" class="mk-sub-tab" hidden>Brainrot Value (beta)</a>
 	</nav>
 </header>
 
@@ -75,7 +77,7 @@
 		<h2>Trade calculator</h2>
 		<p class="site-intro">Is a trade fair? Put up to 6 brainrots on each side, exactly as they are (evolution, level, mutation and traits), to see what each side earns per second today, what each could earn once fully upgraded, and a verdict.</p>
 		<p class="site-warning">⚠️ <strong>Watch out for scams.</strong> Check the other player first (the <code>/check</code> command in the Fish for Brainrots Discord), record the trade, and make sure the items are the ones you agreed on. <a href="https://fortnite-creator-islands.fandom.com/wiki/Fish_for_Brainrots_-_Trading">More safety tips on the wiki</a>.</p>
-		<p class="site-beta"><span class="site-beta-tag">BETA</span> <a href="beta.html#trade">Try the new trade page</a>: sort your brainrots into I give and I get, with the reasons behind the verdict. Optional, this page stays as it is.</p>
+		<p class="site-beta"><span class="site-beta-tag">BETA</span> <a href="#beta-trade">Try the new trade page</a>: sort your brainrots into I give and I get, with the reasons behind the verdict. Optional, this page stays as it is.</p>
 		<div class="site-slot" id="slot-trade"></div>
 		<p class="site-more">Trading rules and safety tips: <a href="https://fortnite-creator-islands.fandom.com/wiki/Fish_for_Brainrots_-_Trading">Trading on the wiki</a>.</p>
 	</section>
@@ -93,11 +95,21 @@
 	<section class="site-panel" id="panel-value" role="tabpanel" aria-labelledby="tab-value" hidden>
 		<h2>Value calculator</h2>
 		<p class="site-intro">Pick a brainrot, then its mutation, traits, evolution and level, to see exactly what it earns and is worth.</p>
-		<p class="site-beta"><span class="site-beta-tag">BETA</span> <a href="beta.html">Try the new Value page</a>: compare several brainrots side by side, with upgrade costs and trade checks on one page. Optional, this page stays as it is.</p>
+		<p class="site-beta"><span class="site-beta-tag">BETA</span> <a href="#beta">Try the new Value page</a>: compare several brainrots side by side, with upgrade costs and trade checks on one page. Optional, this page stays as it is.</p>
 		<label class="site-pick-label" for="pick">Brainrot</label>
 		<select class="site-pick" id="pick"></select>
 		<div class="site-slot" id="slot-value"></div>
 		<p class="site-more" id="value-more"></p>
+	</section>
+
+	<section class="site-panel" id="panel-beta" role="tabpanel" aria-labelledby="tab-beta" hidden>
+		<div class="b-root">
+			<div class="b-beta-head"><h2 style="margin: 0">Brainrot Value</h2><span class="b-badge">BETA</span></div>
+			<p class="site-intro" style="margin: 0">A new page we're trying out: compare your brainrots side by side, see what upgrades cost, and check trades, all in one place. <a href="#value">Back to the classic Value page</a> · <a href="#trade">classic Trade page</a></p>
+			<p class="b-status" id="b-status">Loading the latest figures from the wiki…</p>
+			<div id="b-app"></div>
+			<p class="b-foot">Your brainrots here are kept on this device only. Something off in the beta? <a href="https://fortnite-creator-islands.fandom.com/wiki/Message_Wall:Aleseea">Tell us on the wiki</a>.</p>
+		</div>
 	</section>
 
 	<section class="site-panel" id="panel-catch" role="tabpanel" aria-labelledby="tab-catch" hidden>
@@ -133,9 +145,11 @@
 
 <script data-goatcounter="https://aleseea.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script src="icons.js?v=9a8c814742"></script>
-<script src="app.js?v=079807957a"></script>
+<script src="app.js?v=d11bf0b177"></script>
 <script src="fuze.js?v=89d18ce152"></script>
 <script src="craft.js?v=4f61958245"></script>
 <script src="nav.js?v=287395b35d"></script>
+<script src="sprite.js?v=c45bc1e93f"></script>
+<script src="beta.js?v=d021483dbc"></script>
 </body>
 </html>

@@ -71,7 +71,7 @@
 		return c && BLENDS[ c ] ? BLENDS[ c ] : ( c || '#8a8a90' );
 	}
 	function chevron( open ) {
-		return '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="' + ( open ? 'M3 9l4-4 4 4' : 'M3 5l4 4 4-4' ) + '" fill="none" stroke="#c9c9cf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+		return '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="' + ( open ? 'M3 9l4-4 4 4' : 'M3 5l4 4 4-4' ) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
 	}
 	function spritePic( name, px ) {
 		var S = window.FFB_SPRITE;
@@ -207,7 +207,7 @@
 			s.cashUnit = saved.cashUnit >= 0 && saved.cashUnit < UNITS.length ? saved.cashUnit : 5;
 			s.folds = saved.folds || {};
 		}
-		if ( location.hash === '#trade' ) {
+		if ( location.hash === '#beta-trade' ) {
 			s.tradeOn = true;
 		}
 		return s;
@@ -267,10 +267,10 @@
 	// stacked layout: after adding, scroll to the brainrot's panel (it's beside the squares when wide)
 	function showCard() {
 		var el = document.getElementById( 'b-card' );
-		if ( !el || !window.matchMedia || !window.matchMedia( '(max-width: 900px)' ).matches ) {
+		if ( !el || app.getBoundingClientRect().width > 780 ) {
 			return;
 		}
-		var still = window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+		var still = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 		el.scrollIntoView( { behavior: still ? 'auto' : 'smooth', block: 'start' } );
 	}
 
@@ -282,7 +282,7 @@
 		var evoIcon = c.evo ? icon( D.evolutionIcons[ c.evo - 1 ] ) : '';
 		var aria = letterOf( c ) + ': ' + ( c.mut ? MUTS[ c.mut ][ 0 ] + ' ' : '' ) + ( c.name || 'no brainrot chosen' ) + ', ' +
 			( c.traits.join( ', ' ) || 'no traits' ) + ', ' + evoName( c.evo ) + ', level ' + c.level;
-		var side = st.tradeOn && c.side ? '<span class="b-side" aria-hidden="true" style="background: ' + ( c.side === 'give' ? '#ffb27a' : '#7cc8ff' ) + '"></span>' : '';
+		var side = st.tradeOn && c.side ? '<span class="b-side" aria-hidden="true" style="background: ' + ( c.side === 'give' ? 'var(--b-orange)' : 'var(--b-blue)' ) + '"></span>' : '';
 		return '<button type="button" role="tab" class="b-sq" data-act="pick-card" data-id="' + c.id + '" aria-selected="' + !!on + '" aria-label="' + esc( aria ) + '"' +
 			( st.tradeOn ? ' draggable="true" data-drag="' + c.id + '"' : '' ) + ' style="border-color: ' + rc + '">' +
 			( c.name ? spritePic( c.name ) : '<span class="b-q" aria-hidden="true">?</span>' ) +
@@ -314,8 +314,8 @@
 					return square( c, act );
 				} ).join( '' ) + addButton( key === 'out' ? '' : key, 'Add a brainrot to ' + label ) + '</div></div>';
 		}
-		return '<div class="b-trade-rows">' + zone( 'give', 'I give', '#ffb27a', sums.give ) + zone( 'get', 'I get', '#7cc8ff', sums.get ) +
-			zone( 'out', 'Not in the trade', '#c9c9cf', '' ) + '</div>';
+		return '<div class="b-trade-rows">' + zone( 'give', 'I give', 'var(--b-orange)', sums.give ) + zone( 'get', 'I get', 'var(--b-blue)', sums.get ) +
+			zone( 'out', 'Not in the trade', 'var(--b-soft)', '' ) + '</div>';
 	}
 
 	function picker( kind, label, placeholder, chosen, leadIcon, leadColor, items, onPick ) {
@@ -336,7 +336,7 @@
 				var on = o.name === chosen;
 				return '<button type="button" role="option" class="b-opt" aria-selected="' + on + '" data-act="pick-choose" data-kind="' + kind + '" data-key="' + esc( o.key ) + '">' +
 					( o.icon ? '<img class="b-opt-icon" src="' + esc( o.icon ) + '" alt="" referrerpolicy="no-referrer" loading="lazy">' : o.pic ? o.pic : '<span class="b-opt-sw" style="background: ' + esc( paint( o.color ) ) + '"></span>' ) +
-					'<span class="b-opt-name"><b>' + esc( o.name ) + '</b>' + ( o.meta ? '<small style="color: ' + esc( o.metaColor || '#a7a7ad' ) + '">' + esc( o.meta ) + '</small>' : '' ) + '</span>' +
+					'<span class="b-opt-name"><b>' + esc( o.name ) + '</b>' + ( o.meta ? '<small style="color: ' + esc( o.metaColor || 'var(--b-muted)' ) + '">' + esc( o.meta ) + '</small>' : '' ) + '</span>' +
 					'<span class="b-opt-right">' + esc( o.right ) + '</span></button>';
 			} ).join( '' ) +
 				( !hits.length ? '<div class="b-none">No matches. Try part of the name.</div>' : '' ) +
@@ -400,7 +400,7 @@
 		} );
 
 		// the comparison line (not trading)
-		var cmpText = 'Add another brainrot to see how they compare.', cmpColor = '#c9c9cf';
+		var cmpText = 'Add another brainrot to see how they compare.', cmpColor = 'var(--b-soft)';
 		if ( act && !act.name ) {
 			cmpText = 'Choose a brainrot for ' + letterOf( act ) + ' to see how it compares.';
 		} else if ( act && ranked.length > 1 ) {
@@ -411,10 +411,10 @@
 				cmpText = head + ', tied with ' + letterOf( other ) + '.';
 			} else if ( d > 0 ) {
 				cmpText = head + ': ' + pStr( d * 100 ) + '% more than ' + letterOf( other ) + ', the next best (+' + diff + '/s).';
-				cmpColor = '#7cc8ff';
+				cmpColor = 'var(--b-blue)';
 			} else {
 				cmpText = head + ': ' + pStr( -d * 100 ) + '% less than ' + letterOf( other ) + ', the best (−' + diff + '/s).';
-				cmpColor = '#ffb27a';
+				cmpColor = 'var(--b-orange)';
 			}
 			cmpText += ' Fully upgraded: ' + ORD[ ready.slice().sort( function ( a, b ) {
 				return maxed( b ) - maxed( a );
@@ -432,7 +432,7 @@
 				return a + f( c );
 			}, 0 );
 		}
-		var verdictLines = [ { text: 'Put at least one brainrot on each side to see a verdict.', color: '#c9c9cf' } ], take = [], pass = [];
+		var verdictLines = [ { text: 'Put at least one brainrot on each side to see a verdict.', color: 'var(--b-soft)' } ], take = [], pass = [];
 		if ( give.length && get.length ) {
 			var dt = sum( get, inc ) / sum( give, inc ) - 1, dm = sum( get, maxed ) / sum( give, maxed ) - 1;
 			var w = function ( x ) {
@@ -441,7 +441,7 @@
 			};
 			var line = function ( when, x ) {
 				return { text: when + ': what you get earns ' + ( Math.abs( x ) < 0.005 ? 'about the same as' : x >= 9 ? w( x ) + ' as' : w( x ) + ' than' ) + ' what you give.',
-					color: Math.abs( x ) < 0.005 ? '#c9c9cf' : x > 0 ? '#7cc8ff' : '#ffb27a' };
+					color: Math.abs( x ) < 0.005 ? 'var(--b-soft)' : x > 0 ? 'var(--b-blue)' : 'var(--b-orange)' };
 			};
 			verdictLines = [ line( 'Today', dt ), line( 'Fully upgraded', dm ) ];
 			// the live Trade page's reasons that matter most
@@ -498,21 +498,21 @@
 				return list.length ? list.map( letterOf ).join( ', ' ) : 'nothing yet';
 			};
 			h += '<section class="b-section"><h2>Is this trade fair?</h2>' +
-				'<div class="b-side-line"><b style="color: #ffb27a">I give:</b> ' + names( give ) + '<br><span style="color: #c9c9cf">' + fmt( sum( give, inc ) ) + '/s today · ' + fmt( sum( give, maxed ) ) + '/s maxed</span></div>' +
-				'<div class="b-side-line"><b style="color: #7cc8ff">I get:</b> ' + names( get ) + '<br><span style="color: #c9c9cf">' + fmt( sum( get, inc ) ) + '/s today · ' + fmt( sum( get, maxed ) ) + '/s maxed</span></div>' +
+				'<div class="b-side-line"><b style="color: var(--b-orange)">I give:</b> ' + names( give ) + '<br><span style="color: var(--b-soft)">' + fmt( sum( give, inc ) ) + '/s today · ' + fmt( sum( give, maxed ) ) + '/s maxed</span></div>' +
+				'<div class="b-side-line"><b style="color: var(--b-blue)">I get:</b> ' + names( get ) + '<br><span style="color: var(--b-soft)">' + fmt( sum( get, inc ) ) + '/s today · ' + fmt( sum( get, maxed ) ) + '/s maxed</span></div>' +
 				'<div class="b-verdict">' + verdictLines.map( function ( l ) {
 					return '<div style="color: ' + l.color + '">' + esc( l.text ) + '</div>';
 				} ).join( '' ) + '</div>';
 			if ( take.length + pass.length ) {
 				h += '<div class="b-folds">' + fold( 'why', 'Why? ' + take.length + ' to take · ' + pass.length + ' to pass',
 					'<div class="b-reasons" style="display: flex; flex-direction: column; gap: 10px">' +
-					( take.length ? '<div><b style="color: #7cc8ff">Reasons to take it</b><ul>' + take.map( function ( t ) {
+					( take.length ? '<div><b style="color: var(--b-blue)">Reasons to take it</b><ul>' + take.map( function ( t ) {
 						return '<li>' + esc( t ) + '</li>';
 					} ).join( '' ) + '</ul></div>' : '' ) +
-					( pass.length ? '<div><b style="color: #ffb27a">Reasons to pass</b><ul>' + pass.map( function ( t ) {
+					( pass.length ? '<div><b style="color: var(--b-orange)">Reasons to pass</b><ul>' + pass.map( function ( t ) {
 						return '<li>' + esc( t ) + '</li>';
 					} ).join( '' ) + '</ul></div>' : '' ) +
-					'<p style="margin: 0; color: #8a8a90">The verdict counts income only. What these could pass on in the Fuse or Mutation Machine isn\'t priced in.</p></div>' ) + '</div>';
+					'<p style="margin: 0; color: var(--b-faint)">The verdict counts income only. What these could pass on in the Fuse or Mutation Machine isn\'t priced in.</p></div>' ) + '</div>';
 			}
 			h += '</section>';
 		}
@@ -560,12 +560,12 @@
 				} ).join( '' ) + '</div>';
 		}
 		h += '<div class="b-name-row"><div class="b-name"><div class="b-name-title">' + ( act ? letterOf( act ) + ' · ' : '' ) + esc( named ? act.name : 'Choose a brainrot' ) + '</div>' +
-			( named ? '<div class="b-rarity" style="color: ' + esc( D.rarityColors[ b[ 1 ] ] || '#c9c9cf' ) + '">' + esc( b[ 1 ] ) + '</div>' : '' ) + '</div>' +
+			( named ? '<div class="b-rarity" style="color: ' + esc( D.rarityColors[ b[ 1 ] ] || 'var(--b-soft)' ) + '">' + esc( b[ 1 ] ) + '</div>' : '' ) + '</div>' +
 			( act ? '<button type="button" class="b-trash" data-act="remove" aria-label="Remove ' + letterOf( act ) + '" title="Remove"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>' : '' ) + '</div>';
 
 		h += '<div class="b-controls">';
 		h += picker( 'br', 'Brainrot', 'Choose a brainrot', named ? act.name : '', '', '', BRS.map( function ( r ) {
-			return { key: r[ 0 ], name: r[ 0 ], meta: r[ 1 ], metaColor: D.rarityColors[ r[ 1 ] ] || '#a7a7ad', right: fmt( r[ 2 ] ) + '/s', pic: spritePic( r[ 0 ], 30 ), hay: ( r[ 0 ] + ' ' + r[ 1 ] ).toLowerCase() };
+			return { key: r[ 0 ], name: r[ 0 ], meta: r[ 1 ], metaColor: D.rarityColors[ r[ 1 ] ] || 'var(--b-muted)', right: fmt( r[ 2 ] ) + '/s', pic: spritePic( r[ 0 ], 30 ), hay: ( r[ 0 ] + ' ' + r[ 1 ] ).toLowerCase() };
 		} ), function ( key ) {
 			edit( function ( c ) {
 				c.name = key;
@@ -586,7 +586,7 @@
 		h += '</div>';
 
 		// traits, strongest first
-		h += '<fieldset class="b-traits-set"><legend><span class="b-label">Traits · pick up to ' + ( D.maxTraits || 3 ) + '</span><span style="font-size: 13px; font-weight: 700; color: ' + ( a.traits.length >= ( D.maxTraits || 3 ) ? '#f2c230' : '#c9c9cf' ) + '">' + a.traits.length + '/' + ( D.maxTraits || 3 ) + '</span></legend><div class="b-trait-grid">' +
+		h += '<fieldset class="b-traits-set"><legend><span class="b-label">Traits · pick up to ' + ( D.maxTraits || 3 ) + '</span><span style="font-size: 13px; font-weight: 700; color: ' + ( a.traits.length >= ( D.maxTraits || 3 ) ? '#f2c230' : 'var(--b-soft)' ) + '">' + a.traits.length + '/' + ( D.maxTraits || 3 ) + '</span></legend><div class="b-trait-grid">' +
 			TRAITS_BEST.map( function ( t ) {
 				var on = a.traits.indexOf( t[ 0 ] ) >= 0, locked = !on && a.traits.length >= ( D.maxTraits || 3 );
 				return '<button type="button" class="b-trait" data-act="trait" data-name="' + esc( t[ 0 ] ) + '" aria-pressed="' + on + '" aria-disabled="' + locked + '" aria-label="' + esc( t[ 0 ] + ' trait, times ' + t[ 1 ] + ( on ? ', picked' : '' ) + ( locked ? ', unpick one first' : '' ) ) + '" title="' + esc( t[ 0 ] ) + '">' +
@@ -653,10 +653,10 @@
 		if ( !done ) {
 			var tE = Math.max( E, st.tgtE !== null ? st.tgtE : E ), tMinL = tE === E ? Lv : 1;
 			var tL = Math.max( tMinL, st.tgtL !== null ? st.tgtL : Lv );
-			var res, resColor = '#7ccf8a';
+			var res, resColor = 'var(--b-good)';
 			if ( tE === E && tL === Lv ) {
 				res = 'Already there';
-				resColor = '#a7a7ad';
+				resColor = 'var(--b-muted)';
 			} else if ( tE === E ) {
 				res = fmt( climb( strength, E, Lv, tL ) );
 			} else {
@@ -673,7 +673,7 @@
 		}
 
 		// what the cash typed in buys
-		var cashRes, cashColor = '#a7a7ad';
+		var cashRes, cashColor = 'var(--b-muted)';
 		var typedUnit = /[a-z]\s*$/i.test( st.cash || '' );
 		var m = /^\s*\$?\s*([0-9]+(?:\.[0-9]+)?)\s*([a-z]*)\s*$/i.exec( st.cash || '' );
 		var cash = null;
@@ -690,7 +690,7 @@
 			cashRes = 'Type an amount and pick its unit, like 2.5 and Qa.';
 		} else if ( cash === null ) {
 			cashRes = 'That amount isn\'t clear. Type a number and pick its unit.';
-			cashColor = '#ffb27a';
+			cashColor = 'var(--b-orange)';
 		} else if ( Lv >= ML ) {
 			cashRes = 'Already at level ' + ML + '. Evolving next is free; see the cost to the next evolution above.';
 		} else {
@@ -704,7 +704,7 @@
 				spent += pr;
 				L2++;
 			}
-			cashColor = '#c9c9cf';
+			cashColor = 'var(--b-soft)';
 			cashRes = L2 === Lv ? 'Not enough for the next level yet: it costs ' + fmt( strength * evoPrice( E ) * priceCurve( Lv ) ) + '.' :
 				'Takes ' + letterOf( act ) + ' from level ' + Lv + ' to ' + L2 + ' for ' + fmt( spent ) + ', earning ' + fmt( base( act ) * total( act ) * evoF( E ) * growth( L2 ) ) + '/s, with ' + fmt( left ) + ' left.' +
 				( L2 < ML ? ' The next level costs ' + fmt( strength * evoPrice( E ) * priceCurve( L2 ) ) + '.' : '' );
@@ -735,7 +735,7 @@
 				return '<button type="button" role="tab" data-act="rank" data-mode="' + t[ 0 ] + '" aria-selected="' + ( mode === t[ 0 ] ) + '">' + t[ 1 ] + '</button>';
 			} ).join( '' ) + '</div><span class="b-rank-note">' + note + '</span>';
 		if ( !list.length ) {
-			h += '<p style="margin: 0; color: #a7a7ad; font-size: 14px">Choose a brainrot to start the ranking.</p>';
+			h += '<p style="margin: 0; color: var(--b-muted); font-size: 14px">Choose a brainrot to start the ranking.</p>';
 		}
 		list.forEach( function ( c, i ) {
 			var d = val( c ) / val( list[ 0 ] ) - 1, isAct = act && c.id === act.id;
@@ -746,7 +746,7 @@
 				( c.traits.length ? '<span class="b-bar-div" aria-hidden="true"></span>' + byBest( c.traits ).map( function ( n ) {
 					return '<img class="b-bar-tr" src="' + esc( icon( D.traitIcons[ n ] ) ) + '" alt="' + esc( n + ' trait' ) + '" title="' + esc( n ) + '" referrerpolicy="no-referrer">';
 				} ).join( '' ) : '' ) + '</span>' +
-				'<span style="white-space: nowrap; color: ' + ( i === 0 ? '#7ccf8a' : '#c9c9cf' ) + '">' + fmt( val( c ) ) + '/s' + ( i === 0 ? ' · best' : d <= -0.99 ? ' · <1% of best' : ' −' + pStr( -d * 100 ) + '%' ) + '</span></div>' +
+				'<span style="white-space: nowrap; color: ' + ( i === 0 ? 'var(--b-good)' : 'var(--b-soft)' ) + '">' + fmt( val( c ) ) + '/s' + ( i === 0 ? ' · best' : d <= -0.99 ? ' · <1% of best' : ' −' + pStr( -d * 100 ) + '%' ) + '</span></div>' +
 				'<div class="b-bar-track"><div class="b-bar-fill' + ( isAct ? ' b-act' : '' ) + '" style="width: ' + Math.max( 2, val( c ) / top * 100 ) + '%"></div></div></div>';
 		} );
 		return h + '</section>';
@@ -771,7 +771,7 @@
 		var factor = base( act ) * evoF( act.evo ) * growth( act.level );
 		var tip = st.sameTip !== null && ties.by[ st.sameTip ] ? '×' + ( st.sameTip / 100 ) + ' · ' + fmt( factor * st.sameTip / 100 ) + '/s for this brainrot at its level · ' + ties.by[ st.sameTip ].toLocaleString( 'en-US' ) + ' versions' :
 			'Tap a bar to see its income.';
-		return fold( 'same', 'Who earns the same', '<div class="b-same"><p style="margin: 0 0 6px; color: #ffffff; font-weight: 700">' + letterOf( act ) + ' (×' + ( mine / 100 ) + '): ' +
+		return fold( 'same', 'Who earns the same', '<div class="b-same"><p style="margin: 0 0 6px; color: var(--b-text); font-weight: 700">' + letterOf( act ) + ' (×' + ( mine / 100 ) + '): ' +
 			( others ? others.toLocaleString( 'en-US' ) + ' other ' + ( others === 1 ? 'version' : 'versions' ) + ' match' : 'no other version matches' ) + '</p>' +
 			'<svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Every mutation and trait version, grouped by income; the gold bar is ' + letterOf( act ) + '">' + bars + '</svg>' +
 			'<p class="b-same-tip" aria-live="polite">' + esc( tip ) + '</p>' +
@@ -1106,25 +1106,35 @@
 		statusEl.textContent = offlineAt ? 'Offline · figures from ' + new Date( offlineAt ).toLocaleString( [], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } ) : '';
 		render();
 	}
-	getHtml( '{{#invoke:Brainrot|tradeMount}}' ).then( function ( html ) {
-		start( html, 0 );
-	} ).catch( function () {
-		// no signal: the figures the main page saved last time
-		var saved = null;
-		try {
-			saved = JSON.parse( localStorage.getItem( SAVED_KEY ) || 'null' );
-		} catch ( e ) {}
-		try {
-			if ( !saved || typeof saved.html !== 'string' ) {
-				throw new Error( 'none' );
+	// load the figures the first time the beta page is opened (#beta, or #beta-trade from Trade)
+	var started = false;
+	function boot() {
+		if ( started || !/^#beta/.test( location.hash ) ) {
+			if ( started && location.hash === '#beta-trade' && st && !st.tradeOn ) {
+				set( { tradeOn: true } );
 			}
-			start( saved.html, saved.at );
-		} catch ( e ) {
-			statusEl.textContent = 'Couldn\'t reach the wiki for the figures. Check your connection and reload.';
-			statusEl.className = 'b-status b-bad';
+			return;
 		}
-	} );
-	if ( 'serviceWorker' in navigator && location.protocol === 'https:' ) {
-		navigator.serviceWorker.register( 'sw.js' ).catch( function () {} );
+		started = true;
+		getHtml( '{{#invoke:Brainrot|tradeMount}}' ).then( function ( html ) {
+			start( html, 0 );
+		} ).catch( function () {
+			// no signal: the figures the main page saved last time
+			var saved = null;
+			try {
+				saved = JSON.parse( localStorage.getItem( SAVED_KEY ) || 'null' );
+			} catch ( e ) {}
+			try {
+				if ( !saved || typeof saved.html !== 'string' ) {
+					throw new Error( 'none' );
+				}
+				start( saved.html, saved.at );
+			} catch ( e ) {
+				statusEl.textContent = 'Couldn\'t reach the wiki for the figures. Check your connection and reload.';
+				statusEl.className = 'b-status b-bad';
+			}
+		} );
 	}
+	window.addEventListener( 'hashchange', boot );
+	boot();
 }() );

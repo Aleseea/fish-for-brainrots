@@ -12,7 +12,7 @@
 
 	var WIKI = 'https://fortnite-creator-islands.fandom.com';
 	var HUB = 'Fish for Brainrots';
-	var TABS = [ 'value', 'trade', 'fuze', 'collection', 'catch', 'codes' ];
+	var TABS = [ 'value', 'trade', 'fuze', 'collection', 'catch', 'codes', 'beta' ];
 	var CODES_KEY = 'ffb-site-codes';
 
 	// tells calc.js it runs on this page, so it hands over its brainrot picker
@@ -66,6 +66,10 @@
 	}
 
 	function show( name ) {
+		// the beta page opened from the Trade page starts in trade mode (beta.js reads the hash)
+		if ( name === 'beta-trade' ) {
+			name = 'beta';
+		}
 		// Value is the home page (user, 2026-10-23)
 		if ( TABS.indexOf( name ) === -1 ) {
 			name = 'value';
@@ -75,6 +79,10 @@
 			var tab = document.getElementById( 'tab-' + t );
 			tab.setAttribute( 'aria-selected', t === name ? 'true' : 'false' );
 		} );
+		// the beta page has no slot of its own: Value stays lit in the hotbar / sidebar
+		if ( name === 'beta' ) {
+			document.getElementById( 'tab-value' ).setAttribute( 'aria-selected', 'true' );
+		}
 		countTab( name );
 	}
 	window.addEventListener( 'hashchange', function () {
