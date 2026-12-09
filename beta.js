@@ -209,6 +209,8 @@
 		}
 		if ( location.hash === '#beta-trade' ) {
 			s.tradeOn = true;
+		} else if ( location.hash === '#beta-value' ) {
+			s.tradeOn = false;
 		}
 		return s;
 	}
@@ -861,6 +863,42 @@
 		}
 	}
 
+	/* ---------- beta mode: Value and Trading open the beta until it's switched off ---------- */
+	var MODE_KEY = 'ffb-beta-mode';
+	function betaMode() {
+		try {
+			return localStorage.getItem( MODE_KEY ) === '1';
+		} catch ( e ) {
+			return false;
+		}
+	}
+	function drawMode() {
+		var el = document.getElementById( 'b-mode' );
+		if ( !el ) {
+			return;
+		}
+		el.innerHTML = betaMode() ?
+			'<span class="b-mode-on">Beta is on:</span> Value and Trading open this page. <button type="button" class="b-raise b-mode-btn" data-beta-mode="off">Switch back to classic</button>' :
+			'<button type="button" class="b-raise b-mode-btn" data-beta-mode="on" data-beta-to="here">Use the beta by default</button> <span>or go back to the classic <a href="#value">Value</a> or <a href="#trade">Trade</a> page.</span>';
+	}
+	document.addEventListener( 'click', function ( e ) {
+		var b = e.target.closest && e.target.closest( '[data-beta-mode]' );
+		if ( !b ) {
+			return;
+		}
+		var on = b.getAttribute( 'data-beta-mode' ) === 'on', to = b.getAttribute( 'data-beta-to' );
+		try {
+			localStorage.setItem( MODE_KEY, on ? '1' : '0' );
+		} catch ( err ) {}
+		drawMode();
+		if ( on && to !== 'here' ) {
+			location.hash = to === 'trade' ? '#beta-trade' : '#beta-value';
+		} else if ( !on ) {
+			location.hash = st && st.tradeOn ? '#trade' : '#value';
+		}
+	} );
+	drawMode();
+
 	/* ---------- events ---------- */
 	var tradeSlot = document.getElementById( 'b-trade-slot' );
 	if ( tradeSlot ) {
@@ -1123,8 +1161,8 @@
 	var started = false;
 	function boot() {
 		if ( started || !/^#beta/.test( location.hash ) ) {
-			if ( started && location.hash === '#beta-trade' && st && !st.tradeOn ) {
-				set( { tradeOn: true } );
+			if ( started && st && ( location.hash === '#beta-trade' ) !== st.tradeOn && /^#beta-(trade|value)$/.test( location.hash ) ) {
+				set( { tradeOn: location.hash === '#beta-trade', pickOpen: '' } );
 			}
 			return;
 		}

@@ -66,8 +66,18 @@
 	}
 
 	function show( name ) {
-		// the beta page opened from the Trade page starts in trade mode (beta.js reads the hash)
-		if ( name === 'beta-trade' ) {
+		// beta mode (opted in on the Value or Trade page, beta.js): Value, Trading and the home
+		// page open the beta instead; #beta-trade opens it in trade mode, #beta-value without
+		var betaMode = false;
+		try {
+			betaMode = localStorage.getItem( 'ffb-beta-mode' ) === '1';
+		} catch ( e ) {}
+		if ( betaMode && ( name === 'value' || name === 'trade' || !name ) ) {
+			location.replace( '#beta-' + ( name === 'trade' ? 'trade' : 'value' ) );
+			return;
+		}
+		var lit = name === 'beta-trade' ? 'trade' : 'value';
+		if ( /^beta(-trade|-value)?$/.test( name ) ) {
 			name = 'beta';
 		}
 		// Value is the home page (user, 2026-10-23)
@@ -79,9 +89,9 @@
 			var tab = document.getElementById( 'tab-' + t );
 			tab.setAttribute( 'aria-selected', t === name ? 'true' : 'false' );
 		} );
-		// the beta page has no slot of its own: Value stays lit in the hotbar / sidebar
+		// the beta page has no slot of its own: Value (or Trading, when opened from it) stays lit
 		if ( name === 'beta' ) {
-			document.getElementById( 'tab-value' ).setAttribute( 'aria-selected', 'true' );
+			document.getElementById( 'tab-' + lit ).setAttribute( 'aria-selected', 'true' );
 		}
 		countTab( name );
 	}
