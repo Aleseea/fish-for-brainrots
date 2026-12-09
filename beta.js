@@ -34,7 +34,7 @@
 	var D = null; // the catalog
 	var BRS = [], BR = {}, MUTS = [], TRAITS = [], TM = {}, TRAITS_BEST = [], TRAIT_I = {};
 	var sameMod = null, sameNode = null, sameCat = null; // components/same.js (Preact), loaded on start
-	var edMod = null, edNode = null, ED = null; // components/editor.js (Preact): the brainrot editor
+	var edMod = null, edNode = null, ED = null, planMod = null, planNode = null; // components/editor.js (Preact): the brainrot editor
 	var st = null; // state
 	var stripNode = null, stripLoading = false;
 
@@ -70,9 +70,6 @@
 	}
 	function paint( c ) {
 		return c && BLENDS[ c ] ? BLENDS[ c ] : ( c || '#8a8a90' );
-	}
-	function chevron( open ) {
-		return '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="' + ( open ? 'M3 9l4-4 4 4' : 'M3 5l4 4 4-4' ) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
 	}
 	function spritePic( name, px ) {
 		var S = window.FFB_SPRITE;
@@ -156,7 +153,6 @@
 		} catch ( e ) {}
 		var s = {
 			cards: [ blank( 1 ) ], nextId: 2, activeId: 1, tradeOn: false, rankMode: 'now', cashUnit: 5,
-			pickOpen: '', tgtE: null, tgtL: null, tgtDraft: null, cash: '',
 			folds: {}
 		};
 		if ( saved && Array.isArray( saved.cards ) ) {
@@ -239,8 +235,7 @@
 		if ( st.cards.length >= ( D.maxPerSide || 6 ) ) {
 			return;
 		}
-		set( { cards: st.cards.concat( [ blank( st.nextId, side ) ] ), activeId: st.nextId, nextId: st.nextId + 1, pickOpen: '',
-			tgtE: null, tgtL: null, tgtDraft: null }, { showCard: true } );
+		set( { cards: st.cards.concat( [ blank( st.nextId, side ) ] ), activeId: st.nextId, nextId: st.nextId + 1 }, { showCard: true } );
 	}
 	// stacked layout: after adding, scroll to the brainrot's panel (it's beside the squares when wide)
 	function showCard() {
@@ -296,41 +291,6 @@
 			zone( 'out', 'Not in the trade', 'var(--b-soft)', '' ) + '</div>';
 	}
 
-	function levelControl( prefix, value, minL, label ) {
-		var atMin = value <= minL, atMax = value >= D.maxLevel;
-		return '<div class="b-level">' +
-			'<button type="button" class="b-step b-mm" data-act="' + prefix + '-min" aria-label="Lowest level (' + minL + ')" title="Min: level ' + minL + '" aria-disabled="' + atMin + '"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14M20 12H9M14 7l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>' +
-			'<button type="button" class="b-step b-pm" data-act="' + prefix + '-down" aria-label="Level down" aria-disabled="' + atMin + '">−</button>' +
-			'<label for="b-' + prefix + '-level">Lv</label>' +
-			'<input id="b-' + prefix + '-level" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" enterkeyhint="done" data-select-all="1" value="' + esc( value ) + '" data-input="' + prefix + '-level" aria-label="' + esc( label ) + '">' +
-			'<button type="button" class="b-step b-pm" data-act="' + prefix + '-up" aria-label="Level up" aria-disabled="' + atMax + '">+</button>' +
-			'<button type="button" class="b-step b-mm" data-act="' + prefix + '-max" aria-label="Highest level (' + D.maxLevel + ')" title="Max: level ' + D.maxLevel + '" aria-disabled="' + atMax + '"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v14M4 12h11M10 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></div>';
-	}
-	function evoButton( kind, e, minE ) {
-		var open = st.pickOpen === kind;
-		var ic = e ? icon( D.evolutionIcons[ e - 1 ] ) : '';
-		var face = ( ic ? '<img src="' + esc( ic ) + '" alt="" referrerpolicy="no-referrer">' :
-			'<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" style="flex-shrink: 0"><circle cx="16" cy="16" r="11" fill="none" stroke="#8a8a90" stroke-width="2" stroke-dasharray="4 3"></circle></svg>' ) +
-			'<span class="b-evo-text"><b>' + ( e ? 'Evo ' + e : 'None' ) + '</b><small>×' + Math.round( evoF( e ) * 100 ) / 100 + '</small></span>';
-		if ( minE >= D.maxEvolution ) {
-			return '<div class="b-evo-fixed" role="img" aria-label="' + esc( evoName( e ) ) + '">' + face + '</div>';
-		}
-		return '<button type="button" class="b-evo-btn" data-act="pick-toggle" data-kind="' + kind + '" aria-haspopup="listbox" aria-expanded="' + open + '" aria-label="' + ( kind === 'tevo' ? 'Target evolution: ' : 'Evolution: ' ) + esc( evoName( e ) ) + '" title="' + esc( evoName( e ) ) + '">' +
-			face + '<span style="flex: 1"></span>' + chevron( open ) + '</button>';
-	}
-	function evoList( kind, e, minE ) {
-		if ( st.pickOpen !== kind ) {
-			return '';
-		}
-		var rows = '';
-		for ( var i = minE; i <= D.maxEvolution; i++ ) {
-			var ic = i ? icon( D.evolutionIcons[ i - 1 ] ) : '';
-			rows += '<button type="button" role="option" class="b-opt" aria-selected="' + ( i === e ) + '" data-act="evo-choose" data-kind="' + kind + '" data-i="' + i + '">' +
-				( ic ? '<img class="b-opt-icon" src="' + esc( ic ) + '" alt="" referrerpolicy="no-referrer">' : '<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" style="flex-shrink: 0"><circle cx="16" cy="16" r="11" fill="none" stroke="#8a8a90" stroke-width="2" stroke-dasharray="4 3"></circle></svg>' ) +
-				'<span class="b-opt-name"><b>' + evoName( i ) + '</b></span><span class="b-opt-right">×' + Math.round( evoF( i ) * 100 ) / 100 + '</span></button>';
-		}
-		return '<div class="b-span2"><div class="b-list" role="listbox" aria-label="Evolutions">' + rows + '</div></div>';
-	}
 	function fold( key, title, body ) {
 		var open = !!st.folds[ key ];
 		return '<div class="b-fold' + ( open ? ' b-open' : '' ) + '" data-fold="' + key + '"><button type="button" class="b-fold-btn" data-act="fold" data-key="' + key + '" aria-expanded="' + open + '">' +
@@ -338,7 +298,6 @@
 			'<div class="b-fold-body"><div class="b-fold-inner"><div class="b-fold-pad">' + body + '</div></div></div></div>';
 	}
 
-	var restoring = false; // render() putting focus back: not a new tap
 
 	/* ---------- the whole page ---------- */
 	function render() {
@@ -488,14 +447,13 @@
 		app.innerHTML = h;
 		// the Preact parts keep their own nodes across redraws: put them back first
 		placeEditor( act );
+		placePlan( act );
 		placeStrip( act );
 		placeSame( act );
 		if ( focusId ) {
 			var el = document.getElementById( focusId );
 			if ( el ) {
-				restoring = true;
 				el.focus( { preventScroll: true } );
-				restoring = false;
 				if ( sel && sel[ 0 ] != null ) {
 					try {
 						el.setSelectionRange( sel[ 0 ], sel[ 1 ] );
@@ -551,113 +509,93 @@
 			' = ×' + Math.round( total( a ) * evoF( a.evo ) * 100 ) / 100 + ' × ' + g + ' (level ' + a.level + ')';
 	}
 
+	// "Upgrades and planning": the cost rows are worked out here; the target and cash
+	// controls are the Preact component in components/plan.js (placePlan)
 	function planHtml( act ) {
 		if ( !act || !act.name ) {
 			return '<p style="margin: 0">Choose a brainrot to see its upgrade costs.</p>';
 		}
+		return '<div id="b-plan-slot">' + ( planMod ? '' : 'Loading…' ) + '</div>';
+	}
+	function planRows( act ) {
 		var strength = base( act ) * total( act ), E = act.evo, Lv = act.level, ME = D.maxEvolution, ML = D.maxLevel;
 		var rows = [];
-		var done = Lv >= ML && E >= ME;
-		if ( done ) {
+		if ( Lv >= ML && E >= ME ) {
 			rows.push( [ 'Earns at unevolved, level 1', fmt( base( act ) * total( act ) ) + '/s', '' ] );
+			return rows;
+		}
+		var toMax = climb( strength, E, Lv, ML ), full = toMax;
+		for ( var e = E + 1; e <= ME; e++ ) {
+			full += climb( strength, e, 1, ML );
+		}
+		if ( Lv < ML ) {
+			rows.push( [ 'Cost to level ' + ML + ( E ? ' (Evo ' + E + ')' : '' ), fmt( toMax ), '' ] );
 		} else {
-			var toMax = climb( strength, E, Lv, ML ), full = toMax;
-			for ( var e = E + 1; e <= ME; e++ ) {
-				full += climb( strength, e, 1, ML );
-			}
-			if ( Lv < ML ) {
-				rows.push( [ 'Cost to level ' + ML + ( E ? ' (Evo ' + E + ')' : '' ), fmt( toMax ), '' ] );
-			} else {
-				rows.push( [ 'Cost to Evo ' + ( E + 1 ) + ', level ' + ML, fmt( climb( strength, E + 1, 1, ML ) ), 'Evolving is free, but it starts again at level 1.' ] );
-			}
-			if ( !( Lv >= ML && E + 1 >= ME ) ) {
-				rows.push( [ 'Cost to max (Evo ' + ME + ', Lv ' + ML + ')', fmt( full ), '' ] );
-			}
-			if ( Lv >= ML ) {
-				var now = inc( act ), nb = function ( L ) {
-					return base( act ) * total( act ) * evoF( E + 1 ) * growth( L );
-				};
-				var L = 1, cost = 0;
-				while ( L < ML && nb( L ) < now * ( 1 - 1e-9 ) ) {
-					cost += strength * evoPrice( E + 1 ) * priceCurve( L );
-					L++;
-				}
-				rows.push( [ 'Evo ' + ( E + 1 ) + ' earns this much again at level ' + L, fmt( cost ) + ' to get there', 'Evolving drops it to level 1 (' + fmt( nb( 1 ) ) + '/s). Evolve once you have this much and buy the levels straight away.' ] );
-			}
+			rows.push( [ 'Cost to Evo ' + ( E + 1 ) + ', level ' + ML, fmt( climb( strength, E + 1, 1, ML ) ), 'Evolving is free, but it starts again at level 1.' ] );
 		}
-		var h = '<div class="b-plan">' + rows.map( function ( r ) {
-			return '<div class="b-plan-row"><span>' + esc( r[ 0 ] ) + '</span><span class="b-plan-val">' + esc( r[ 1 ] ) + '</span>' + ( r[ 2 ] ? '<span class="b-plan-note">' + esc( r[ 2 ] ) + '</span>' : '' ) + '</div>';
-		} ).join( '' );
-
-		// cost to reach a target: evolution from the current one up, level from the current one
-		if ( !done ) {
-			var tE = Math.max( E, st.tgtE !== null ? st.tgtE : E ), tMinL = tE === E ? Lv : 1;
-			var tL = Math.max( tMinL, st.tgtL !== null ? st.tgtL : Lv );
-			var res, resColor = 'var(--b-good)';
-			if ( tE === E && tL === Lv ) {
-				res = 'Already there';
-				resColor = 'var(--b-muted)';
-			} else if ( tE === E ) {
-				res = fmt( climb( strength, E, Lv, tL ) );
-			} else {
-				var c2 = climb( strength, E, Lv, ML );
-				for ( var e2 = E + 1; e2 < tE; e2++ ) {
-					c2 += climb( strength, e2, 1, ML );
-				}
-				res = fmt( c2 + climb( strength, tE, 1, tL ) );
+		if ( !( Lv >= ML && E + 1 >= ME ) ) {
+			rows.push( [ 'Cost to max (Evo ' + ME + ', Lv ' + ML + ')', fmt( full ), '' ] );
+		}
+		if ( Lv >= ML ) {
+			var now = inc( act ), nb = function ( L ) {
+				return base( act ) * total( act ) * evoF( E + 1 ) * growth( L );
+			};
+			var L = 1, cost = 0;
+			while ( L < ML && nb( L ) < now * ( 1 - 1e-9 ) ) {
+				cost += strength * evoPrice( E + 1 ) * priceCurve( L );
+				L++;
 			}
-			st._tgt = { E: E, tE: tE, tL: tL, tMinL: tMinL };
-			h += '<div class="b-plan-sub"><b>Cost to reach</b><div class="b-controls">' + evoButton( 'tevo', tE, E ) +
-				levelControl( 'tl', st.tgtDraft !== null ? st.tgtDraft : tL, tMinL, 'Target level, ' + tMinL + ' to ' + ML ) + evoList( 'tevo', tE, E ) + '</div>' +
-				'<span class="b-plan-val" style="color: ' + resColor + '">' + esc( res ) + '</span></div>';
+			rows.push( [ 'Evo ' + ( E + 1 ) + ' earns this much again at level ' + L, fmt( cost ) + ' to get there', 'Evolving drops it to level 1 (' + fmt( nb( 1 ) ) + '/s). Evolve once you have this much and buy the levels straight away.' ] );
 		}
-
-		// what the cash typed in buys
-		var cashRes, cashColor = 'var(--b-muted)';
-		var typedUnit = /[a-z]\s*$/i.test( st.cash || '' );
-		var m = /^\s*\$?\s*([0-9]+(?:\.[0-9]+)?)\s*([a-z]*)\s*$/i.exec( st.cash || '' );
-		var cash = null;
-		if ( m ) {
-			var u = null;
-			UNITS.forEach( function ( x ) {
-				if ( x[ 0 ].toLowerCase() === m[ 2 ].toLowerCase() ) {
-					u = x[ 2 ];
-				}
-			} );
-			cash = u === null ? null : Number( m[ 1 ] ) * ( typedUnit ? u : UNITS[ st.cashUnit ][ 2 ] );
+		return rows;
+	}
+	function placePlan( act ) {
+		var slot = document.getElementById( 'b-plan-slot' );
+		if ( !slot || !planMod || !act || !act.name ) {
+			return;
 		}
-		if ( !String( st.cash ).trim() ) {
-			cashRes = 'Type an amount and pick its unit, like 2.5 and Qa.';
-		} else if ( cash === null ) {
-			cashRes = 'That amount isn\'t clear. Type a number and pick its unit.';
-			cashColor = 'var(--b-orange)';
-		} else if ( Lv >= ML ) {
-			cashRes = 'Already at level ' + ML + '. Evolving next is free; see the cost to the next evolution above.';
-		} else {
-			var left = cash, L2 = Lv, spent = 0, pr;
-			while ( L2 < ML ) {
-				pr = strength * evoPrice( E ) * priceCurve( L2 );
-				if ( pr > left ) {
-					break;
+		if ( !planNode ) {
+			planNode = document.createElement( 'div' );
+		}
+		slot.appendChild( planNode );
+		var strength = base( act ) * total( act ), E = act.evo, Lv = act.level, ML = D.maxLevel;
+		planMod.mountUpgradePlan( planNode, {
+			cardId: act.id, rows: planRows( act ), done: Lv >= ML && E >= D.maxEvolution,
+			evo: E, level: Lv, maxLevel: ML, stages: ED.stages, units: UNITS, unit: st.cashUnit,
+			onUnit: function ( i ) {
+				set( { cashUnit: i } );
+			},
+			// the cost from where it is to a target evolution and level
+			reach: function ( tE, tL ) {
+				if ( tE === E ) {
+					return fmt( climb( strength, E, Lv, tL ) );
 				}
-				left -= pr;
-				spent += pr;
-				L2++;
+				var c = climb( strength, E, Lv, ML );
+				for ( var e = E + 1; e < tE; e++ ) {
+					c += climb( strength, e, 1, ML );
+				}
+				return fmt( c + climb( strength, tE, 1, tL ) );
+			},
+			// what an amount of cash buys, levelling at the current evolution
+			cashResult: function ( cash ) {
+				if ( Lv >= ML ) {
+					return { text: 'Already at level ' + ML + '. Evolving next is free; see the cost to the next evolution above.', color: 'var(--b-muted)' };
+				}
+				var left = cash, L2 = Lv, spent = 0, pr;
+				while ( L2 < ML ) {
+					pr = strength * evoPrice( E ) * priceCurve( L2 );
+					if ( pr > left ) {
+						break;
+					}
+					left -= pr;
+					spent += pr;
+					L2++;
+				}
+				return { color: 'var(--b-soft)', text: L2 === Lv ? 'Not enough for the next level yet: it costs ' + fmt( strength * evoPrice( E ) * priceCurve( Lv ) ) + '.' :
+					'Takes ' + letterOf( act ) + ' from level ' + Lv + ' to ' + L2 + ' for ' + fmt( spent ) + ', earning ' + fmt( base( act ) * total( act ) * evoF( E ) * growth( L2 ) ) + '/s, with ' + fmt( left ) + ' left.' +
+						( L2 < ML ? ' The next level costs ' + fmt( strength * evoPrice( E ) * priceCurve( L2 ) ) + '.' : '' ) };
 			}
-			cashColor = 'var(--b-soft)';
-			cashRes = L2 === Lv ? 'Not enough for the next level yet: it costs ' + fmt( strength * evoPrice( E ) * priceCurve( Lv ) ) + '.' :
-				'Takes ' + letterOf( act ) + ' from level ' + Lv + ' to ' + L2 + ' for ' + fmt( spent ) + ', earning ' + fmt( base( act ) * total( act ) * evoF( E ) * growth( L2 ) ) + '/s, with ' + fmt( left ) + ' left.' +
-				( L2 < ML ? ' The next level costs ' + fmt( strength * evoPrice( E ) * priceCurve( L2 ) ) + '.' : '' );
-		}
-		var uOpen = st.pickOpen === 'unit';
-		h += '<div class="b-plan-sub"><label for="b-cash">What can my cash do?</label><div class="b-cash-row">' +
-			'<input id="b-cash" type="text" inputmode="decimal" autocomplete="off" placeholder="Amount, e.g. 2.5" value="' + esc( st.cash ) + '" data-input="cash">' +
-			'<button type="button" class="b-raise b-unit-btn" data-act="pick-toggle" data-kind="unit" aria-haspopup="listbox" aria-expanded="' + uOpen + '" aria-label="Money unit: ' + esc( UNITS[ st.cashUnit ][ 0 ] ? UNITS[ st.cashUnit ][ 0 ] + ', ' + UNITS[ st.cashUnit ][ 1 ] : 'none' ) + '"><span>' + esc( UNITS[ st.cashUnit ][ 0 ] || '—' ) + '</span>' + chevron( uOpen ) + '</button></div>' +
-			( uOpen ? '<div class="b-grid-list" role="listbox" aria-label="Money units">' + UNITS.map( function ( x, i ) {
-				return '<button type="button" role="option" class="b-tile" aria-selected="' + ( i === st.cashUnit ) + '" data-act="unit" data-i="' + i + '"><b>' + esc( x[ 0 ] || '—' ) + '</b><small>' + esc( x[ 1 ] ) + '</small></button>';
-			} ).join( '' ) + '</div>' : '' ) +
-			'<span style="color: ' + cashColor + '">' + esc( cashRes ) + '</span></div>';
-		return h + '</div>';
+		} );
 	}
 
 	function rankingHtml( act, ready ) {
@@ -851,7 +789,7 @@
 	if ( tradeSlot ) {
 		tradeSlot.addEventListener( 'click', function ( e ) {
 			if ( st && e.target.closest( '.b-trade-btn' ) ) {
-				set( { tradeOn: !st.tradeOn, pickOpen: '' } );
+				set( { tradeOn: !st.tradeOn } );
 			}
 		} );
 	}
@@ -873,13 +811,12 @@
 			return;
 		}
 		var a = t.getAttribute( 'data-act' ), act = active(), kind = t.getAttribute( 'data-kind' );
-		var tg = st._tgt || { E: 0, tE: 0, tL: 1, tMinL: 1 };
 		switch ( a ) {
 			case 'trade':
-				set( { tradeOn: !st.tradeOn, pickOpen: '' } );
+				set( { tradeOn: !st.tradeOn } );
 				break;
 			case 'pick-card':
-				set( { activeId: Number( t.getAttribute( 'data-id' ) ), pickOpen: '', tgtE: null, tgtL: null, tgtDraft: null } );
+				set( { activeId: Number( t.getAttribute( 'data-id' ) ) } );
 				break;
 			case 'add':
 				addCard( t.getAttribute( 'data-side' ) );
@@ -889,7 +826,7 @@
 					var rest = st.cards.filter( function ( c ) {
 						return c.id !== act.id;
 					} );
-					set( { cards: rest, activeId: rest[ 0 ] ? rest[ 0 ].id : 0, pickOpen: '' } );
+					set( { cards: rest, activeId: rest[ 0 ] ? rest[ 0 ].id : 0 } );
 				}
 				break;
 			case 'side':
@@ -898,23 +835,6 @@
 					c.side = sd;
 					return c;
 				} );
-				break;
-			case 'pick-toggle':
-				set( { pickOpen: st.pickOpen === kind ? '' : kind } );
-				break;
-			case 'evo-choose':
-				var i = Number( t.getAttribute( 'data-i' ) );
-				set( { pickOpen: '', tgtE: i, tgtL: tg.tL } ); // the target evolution (Upgrades and planning)
-				break;
-			case 'tl-min':
-			case 'tl-down':
-			case 'tl-up':
-			case 'tl-max':
-				var tl = a === 'tl-min' ? tg.tMinL : a === 'tl-max' ? D.maxLevel : tg.tL + ( a === 'tl-up' ? 1 : -1 );
-				set( { tgtL: Math.min( D.maxLevel, Math.max( tg.tMinL, tl ) ), tgtE: tg.tE, tgtDraft: null } );
-				break;
-			case 'unit':
-				set( { cashUnit: Number( t.getAttribute( 'data-i' ) ), pickOpen: '' } );
 				break;
 			case 'rank':
 				set( { rankMode: t.getAttribute( 'data-mode' ) } );
@@ -930,55 +850,6 @@
 					placeStrip( act );
 				}
 				break;
-		}
-	} );
-	app.addEventListener( 'focusin', function ( e ) {
-		var t = e.target;
-		// tapping a level box selects the number, so typing replaces it
-		if ( !restoring && t.getAttribute && t.getAttribute( 'data-select-all' ) ) {
-			t.setAttribute( 'data-fresh', '1' );
-			setTimeout( function () {
-				try {
-					t.setSelectionRange( 0, t.value.length );
-				} catch ( err ) {}
-			}, 0 );
-		}
-	} );
-	// the tap that focused a level box would otherwise drop the selection: select on release too
-	[ 'mouseup', 'touchend' ].forEach( function ( type ) {
-		app.addEventListener( type, function ( e ) {
-			var t = e.target;
-			if ( t.getAttribute && t.getAttribute( 'data-fresh' ) ) {
-				t.removeAttribute( 'data-fresh' );
-				e.preventDefault();
-				try {
-					t.setSelectionRange( 0, t.value.length );
-				} catch ( err ) {}
-			}
-		} );
-	} );
-	app.addEventListener( 'input', function ( e ) {
-		var t = e.target, w = t.getAttribute && t.getAttribute( 'data-input' );
-		if ( !w ) {
-			return;
-		}
-		if ( w === 'tl-level' && /\D/.test( t.value ) ) {
-			t.value = t.value.replace( /\D/g, '' ); // digits only
-		}
-		var raw = t.value, n = Number( raw );
-		if ( w === 'tl-level' ) {
-			var tg = st._tgt || { tE: 0, tMinL: 1 };
-			set( raw !== '' && Number.isInteger( n ) && n >= tg.tMinL && n <= D.maxLevel ? { tgtDraft: null, tgtL: n, tgtE: tg.tE } : { tgtDraft: raw } );
-		} else if ( w === 'cash' ) {
-			set( { cash: raw } );
-		}
-	} );
-	app.addEventListener( 'focusout', function ( e ) {
-		var w = e.target.getAttribute && e.target.getAttribute( 'data-input' );
-		if ( w === 'tl-level' && st.tgtDraft !== null ) {
-			setTimeout( function () {
-				set( { tgtDraft: null } );
-			}, 0 );
 		}
 	} );
 	// computer: drag squares between I give / I get / Not in the trade (touch screens tap instead)
@@ -1099,6 +970,12 @@
 		for ( var e = 0; e <= D.maxEvolution; e++ ) {
 			ED.stages.push( { i: e, name: evoName( e ), icon: e ? icon( D.evolutionIcons[ e - 1 ] ) : '', mult: Math.round( evoF( e ) * 100 ) / 100 } );
 		}
+		if ( !planMod ) {
+			import( 'ffb/plan' ).then( function ( m ) {
+				planMod = m;
+				render();
+			} ).catch( function () {} );
+		}
 		if ( !edMod ) {
 			import( 'ffb/editor' ).then( function ( m ) {
 				edMod = m;
@@ -1132,7 +1009,7 @@
 	function boot() {
 		if ( started || !/^#beta/.test( location.hash ) ) {
 			if ( started && st && ( location.hash === '#beta-trade' ) !== st.tradeOn && /^#beta-(trade|value)$/.test( location.hash ) ) {
-				set( { tradeOn: location.hash === '#beta-trade', pickOpen: '' } );
+				set( { tradeOn: location.hash === '#beta-trade' } );
 			}
 			return;
 		}
