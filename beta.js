@@ -870,7 +870,8 @@
 		if ( !el ) {
 			return;
 		}
-		el.innerHTML = '<span class="b-mode-on">Beta is on:</span> Value and Trading open this page. <button type="button" class="b-raise b-mode-btn" data-beta-mode="off">Switch back to classic</button>';
+		// the same box as the "Try the new Value page" one on the classic pages
+		el.innerHTML = '<span class="site-beta-tag">BETA</span> You\'re using the new page: Value and Trading open here. <a href="#value" data-beta-mode="off">Switch back to classic</a> any time.';
 	}
 	document.addEventListener( 'click', function ( e ) {
 		var b = e.target.closest && e.target.closest( '[data-beta-mode]' );
@@ -878,6 +879,7 @@
 			return;
 		}
 		// "Switch back to classic": beta mode off, then the classic page you were on
+		e.preventDefault();
 		try {
 			localStorage.setItem( MODE_KEY, '0' );
 		} catch ( err ) {}

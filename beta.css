@@ -202,6 +202,4 @@ img.b-picker-lead { object-fit: contain; }
 }
 
 /* beta mode: on = Value and Trading open the beta (localStorage 'ffb-beta-mode'); the way back to classic */
-.b-mode { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14px; color: var(--b-soft); }
-.b-mode-btn { min-height: 40px; padding: 0 14px; font-size: 14px; font-weight: 700; }
-.b-mode-on { color: var(--b-good); font-weight: 700; }
+.b-root .b-mode { margin: 0; }  /* the look is the classic pages' .site-beta box (site.css) */
