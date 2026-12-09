@@ -34,6 +34,7 @@
 	var D = null; // the catalog
 	var BRS = [], BR = {}, MUTS = [], TRAITS = [], TM = {}, TRAITS_BEST = [], TRAIT_I = {};
 	var sameMod = null, sameNode = null, sameCat = null; // components/same.js (Preact), loaded on start
+	var edMod = null, edNode = null, ED = null; // components/editor.js (Preact): the brainrot editor
 	var st = null; // state
 	var stripNode = null, stripLoading = false;
 
@@ -155,7 +156,7 @@
 		} catch ( e ) {}
 		var s = {
 			cards: [ blank( 1 ) ], nextId: 2, activeId: 1, tradeOn: false, rankMode: 'now', cashUnit: 5,
-			pickOpen: '', pickQ: '', pickAll: false, levelDraft: null, tgtE: null, tgtL: null, tgtDraft: null, cash: '',
+			pickOpen: '', tgtE: null, tgtL: null, tgtDraft: null, cash: '',
 			folds: {}
 		};
 		if ( saved && Array.isArray( saved.cards ) ) {
@@ -239,7 +240,7 @@
 			return;
 		}
 		set( { cards: st.cards.concat( [ blank( st.nextId, side ) ] ), activeId: st.nextId, nextId: st.nextId + 1, pickOpen: '',
-			tgtE: null, tgtL: null, tgtDraft: null, levelDraft: null }, { showCard: true } );
+			tgtE: null, tgtL: null, tgtDraft: null }, { showCard: true } );
 	}
 	// stacked layout: after adding, scroll to the brainrot's panel (it's beside the squares when wide)
 	function showCard() {
@@ -294,35 +295,6 @@
 		return '<div class="b-trade-rows">' + zone( 'give', 'I give', 'var(--b-orange)', sums.give ) + zone( 'get', 'I get', 'var(--b-blue)', sums.get ) +
 			zone( 'out', 'Not in the trade', 'var(--b-soft)', '' ) + '</div>';
 	}
-
-	function picker( kind, label, placeholder, chosen, leadIcon, leadColor, items, onPick ) {
-		var open = st.pickOpen === kind;
-		var q = open ? st.pickQ.trim().toLowerCase() : '';
-		var hits = items.filter( function ( o ) {
-			return !q || o.hay.indexOf( q ) >= 0;
-		} );
-		var shown = open && !st.pickAll ? hits.slice( 0, 8 ) : hits;
-		var lead = !open && leadIcon ? '<img class="b-picker-lead" src="' + esc( leadIcon ) + '" alt="" referrerpolicy="no-referrer">' :
-			!open && leadColor ? '<span class="b-picker-swatch" style="background: ' + esc( paint( leadColor ) ) + '"></span>' : '';
-		var h = '<div class="b-span2"><div class="b-picker-box' + ( open ? ' b-open' : '' ) + '">' + lead +
-			'<input id="b-pick-' + kind + '" type="text" role="combobox" aria-expanded="' + open + '" aria-autocomplete="list" aria-label="' + esc( label ) + '" placeholder="' + esc( placeholder ) +
-			'" autocomplete="off" value="' + esc( open ? st.pickQ : chosen ) + '" data-input="pick" data-kind="' + kind + '" data-focus="pick" style="padding-left: ' + ( lead ? 46 : 12 ) + 'px">' +
-			'<button type="button" class="b-chev" data-act="pick-toggle" data-kind="' + kind + '" aria-label="' + ( open ? 'Close ' : 'Open ' ) + esc( label.toLowerCase() ) + ' list">' + chevron( open ) + '</button></div>';
-		if ( open ) {
-			h += '<div class="b-list" role="listbox" aria-label="' + esc( label ) + '">' + shown.map( function ( o ) {
-				var on = o.name === chosen;
-				return '<button type="button" role="option" class="b-opt" aria-selected="' + on + '" data-act="pick-choose" data-kind="' + kind + '" data-key="' + esc( o.key ) + '">' +
-					( o.icon ? '<img class="b-opt-icon" src="' + esc( o.icon ) + '" alt="" referrerpolicy="no-referrer" loading="lazy">' : o.pic ? o.pic : '<span class="b-opt-sw" style="background: ' + esc( paint( o.color ) ) + '"></span>' ) +
-					'<span class="b-opt-name"><b>' + esc( o.name ) + '</b>' + ( o.meta ? '<small style="color: ' + esc( o.metaColor || 'var(--b-muted)' ) + '">' + esc( o.meta ) + '</small>' : '' ) + '</span>' +
-					'<span class="b-opt-right">' + esc( o.right ) + '</span></button>';
-			} ).join( '' ) +
-				( !hits.length ? '<div class="b-none">No matches. Try part of the name.</div>' : '' ) +
-				( shown.length < hits.length ? '<button type="button" class="b-more" data-act="pick-all">Show all ' + hits.length + '</button>' : '' ) + '</div>';
-		}
-		picker.handlers[ kind ] = onPick;
-		return h + '</div>';
-	}
-	picker.handlers = {};
 
 	function levelControl( prefix, value, minL, label ) {
 		var atMin = value <= minL, atMax = value >= D.maxLevel;
@@ -514,6 +486,10 @@
 		}
 		var keepY = window.scrollY;
 		app.innerHTML = h;
+		// the Preact parts keep their own nodes across redraws: put them back first
+		placeEditor( act );
+		placeStrip( act );
+		placeSame( act );
 		if ( focusId ) {
 			var el = document.getElementById( focusId );
 			if ( el ) {
@@ -527,8 +503,6 @@
 				}
 			}
 		}
-		placeStrip( act );
-		placeSame( act );
 		// a tap shouldn't move the page: put the scroll back if the redraw shifted it
 		if ( Math.abs( window.scrollY - keepY ) > 1 ) {
 			window.scrollTo( 0, keepY );
@@ -557,37 +531,7 @@
 			( named ? '<div class="b-rarity" style="color: ' + esc( D.rarityColors[ b[ 1 ] ] || 'var(--b-soft)' ) + '">' + esc( b[ 1 ] ) + '</div>' : '' ) + '</div>' +
 			( act ? '<button type="button" class="b-trash" data-act="remove" aria-label="Remove ' + letterOf( act ) + '" title="Remove"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>' : '' ) + '</div>';
 
-		h += '<div class="b-controls">';
-		h += picker( 'br', 'Brainrot', 'Choose a brainrot', named ? act.name : '', '', '', BRS.map( function ( r ) {
-			return { key: r[ 0 ], name: r[ 0 ], meta: r[ 1 ], metaColor: D.rarityColors[ r[ 1 ] ] || 'var(--b-muted)', right: fmt( r[ 2 ] ) + '/s', pic: spritePic( r[ 0 ], 30 ), hay: ( r[ 0 ] + ' ' + r[ 1 ] ).toLowerCase() };
-		} ), function ( key ) {
-			edit( function ( c ) {
-				c.name = key;
-				return c;
-			}, { pickOpen: '', pickQ: '', pickAll: false } );
-		} );
-		h += picker( 'mut', 'Mutation', 'Type a mutation', MUTS[ a.mut ][ 0 ], icon( D.mutationIcons[ MUTS[ a.mut ][ 0 ] ] ), D.mutationColors[ MUTS[ a.mut ][ 0 ] ] || '#8a8a90', MUTS.map( function ( m, i ) {
-			return { key: String( i ), name: m[ 0 ], mult: m[ 1 ], right: '×' + m[ 1 ], icon: icon( D.mutationIcons[ m[ 0 ] ] ), color: D.mutationColors[ m[ 0 ] ] || '#8a8a90', hay: m[ 0 ].toLowerCase() };
-		} ).sort( function ( x, y ) {
-			return y.mult - x.mult || ( x.name < y.name ? -1 : 1 ); // best first
-		} ), function ( key ) {
-			edit( function ( c ) {
-				c.mut = Number( key );
-				return c;
-			}, { pickOpen: '', pickQ: '', pickAll: false } );
-		} );
-		h += evoButton( 'evo', a.evo, 0 );
-		h += levelControl( 'lv', st.levelDraft !== null ? st.levelDraft : a.level, 1, 'Level, 1 to ' + D.maxLevel );
-		h += evoList( 'evo', a.evo, 0 );
-		h += '</div>';
-
-		// traits, strongest first
-		h += '<fieldset class="b-traits-set"><legend><span class="b-label">Traits · pick up to ' + ( D.maxTraits || 3 ) + '</span><span style="font-size: 13px; font-weight: 700; color: ' + ( a.traits.length >= ( D.maxTraits || 3 ) ? '#f2c230' : 'var(--b-soft)' ) + '">' + a.traits.length + '/' + ( D.maxTraits || 3 ) + '</span></legend><div class="b-trait-grid">' +
-			TRAITS_BEST.map( function ( t ) {
-				var on = a.traits.indexOf( t[ 0 ] ) >= 0, locked = !on && a.traits.length >= ( D.maxTraits || 3 );
-				return '<button type="button" class="b-trait" data-act="trait" data-name="' + esc( t[ 0 ] ) + '" aria-pressed="' + on + '" aria-disabled="' + locked + '" aria-label="' + esc( t[ 0 ] + ' trait, times ' + t[ 1 ] + ( on ? ', picked' : '' ) + ( locked ? ', unpick one first' : '' ) ) + '" title="' + esc( t[ 0 ] ) + '">' +
-					img( icon( D.traitIcons[ t[ 0 ] ] ), '' ) + '<span class="b-trait-name">' + esc( t[ 0 ] ) + '</span><span class="b-trait-x">×' + t[ 1 ] + '</span></button>';
-			} ).join( '' ) + '</div></fieldset>';
+		h += '<div id="b-editor-slot">' + ( edMod ? '' : 'Loading…' ) + '</div>';
 
 		h += '<div class="b-fig"><div class="b-label">Income</div><div class="b-money-big">' + ( named ? fmt( inc( a ) ) + '/s' : '—' ) + '</div></div>' +
 			'<div class="b-two"><div class="b-fig"><div class="b-label">When maxed</div><div class="b-money">' + ( named ? fmt( maxed( a ) ) + '/s' : '—' ) + '</div></div>' +
@@ -756,6 +700,27 @@
 		}
 		return fold( 'same', 'Who earns the same', '<div id="b-same-slot">' + ( sameMod ? '' : 'Loading…' ) + '</div>' );
 	}
+	function placeEditor( act ) {
+		var slot = document.getElementById( 'b-editor-slot' );
+		if ( !slot || !edMod ) {
+			return;
+		}
+		if ( !edNode ) {
+			edNode = document.createElement( 'div' );
+		}
+		slot.appendChild( edNode );
+		var c = act || blank( 0 );
+		edMod.mountBrainrotEditor( edNode, {
+			key: c.id, // another card starts with its lists closed
+			card: c, brainrots: ED.brainrots, mutations: ED.mutations, mutLead: ED.mutLead, stages: ED.stages,
+			traits: ED.traits, maxTraits: D.maxTraits || 3, maxLevel: D.maxLevel,
+			onChange: function ( patch ) {
+				edit( function ( x ) {
+					return Object.assign( x, patch );
+				} );
+			}
+		} );
+	}
 	function placeSame( act ) {
 		var slot = document.getElementById( 'b-same-slot' );
 		if ( !slot || !sameMod || !act || !act.name ) {
@@ -914,7 +879,7 @@
 				set( { tradeOn: !st.tradeOn, pickOpen: '' } );
 				break;
 			case 'pick-card':
-				set( { activeId: Number( t.getAttribute( 'data-id' ) ), pickOpen: '', levelDraft: null, tgtE: null, tgtL: null, tgtDraft: null } );
+				set( { activeId: Number( t.getAttribute( 'data-id' ) ), pickOpen: '', tgtE: null, tgtL: null, tgtDraft: null } );
 				break;
 			case 'add':
 				addCard( t.getAttribute( 'data-side' ) );
@@ -935,41 +900,11 @@
 				} );
 				break;
 			case 'pick-toggle':
-				set( { pickOpen: st.pickOpen === kind ? '' : kind, pickQ: '', pickAll: false } );
-				break;
-			case 'pick-all':
-				set( { pickAll: true } );
-				break;
-			case 'pick-choose':
-				if ( document.activeElement && document.activeElement.blur ) {
-					document.activeElement.blur(); // don't reopen the list on redraw
-				}
-				if ( picker.handlers[ kind ] ) {
-					picker.handlers[ kind ]( t.getAttribute( 'data-key' ) );
-				}
+				set( { pickOpen: st.pickOpen === kind ? '' : kind } );
 				break;
 			case 'evo-choose':
 				var i = Number( t.getAttribute( 'data-i' ) );
-				if ( kind === 'tevo' ) {
-					set( { pickOpen: '', tgtE: i, tgtL: tg.tL } );
-				} else {
-					edit( function ( c ) {
-						c.evo = i;
-						return c;
-					}, { pickOpen: '' } );
-				}
-				break;
-			case 'lv-min':
-			case 'lv-down':
-			case 'lv-up':
-			case 'lv-max':
-				var cur = act ? act.level : 100;
-				var nl = a === 'lv-min' ? 1 : a === 'lv-max' ? D.maxLevel : cur + ( a === 'lv-up' ? 1 : -1 );
-				nl = Math.min( D.maxLevel, Math.max( 1, nl ) );
-				edit( function ( c ) {
-					c.level = nl;
-					return c;
-				}, { levelDraft: null } );
+				set( { pickOpen: '', tgtE: i, tgtL: tg.tL } ); // the target evolution (Upgrades and planning)
 				break;
 			case 'tl-min':
 			case 'tl-down':
@@ -977,16 +912,6 @@
 			case 'tl-max':
 				var tl = a === 'tl-min' ? tg.tMinL : a === 'tl-max' ? D.maxLevel : tg.tL + ( a === 'tl-up' ? 1 : -1 );
 				set( { tgtL: Math.min( D.maxLevel, Math.max( tg.tMinL, tl ) ), tgtE: tg.tE, tgtDraft: null } );
-				break;
-			case 'trait':
-				var tn = t.getAttribute( 'data-name' );
-				edit( function ( c ) {
-					var on = c.traits.indexOf( tn ) >= 0;
-					c.traits = on ? c.traits.filter( function ( n ) {
-						return n !== tn;
-					} ) : c.traits.concat( [ tn ] ).slice( 0, D.maxTraits || 3 );
-					return c;
-				} );
 				break;
 			case 'unit':
 				set( { cashUnit: Number( t.getAttribute( 'data-i' ) ), pickOpen: '' } );
@@ -1018,12 +943,6 @@
 				} catch ( err ) {}
 			}, 0 );
 		}
-		if ( t.getAttribute && t.getAttribute( 'data-input' ) === 'pick' ) {
-			var kind = t.getAttribute( 'data-kind' );
-			if ( st.pickOpen !== kind ) {
-				set( { pickOpen: kind, pickQ: '', pickAll: false } );
-			}
-		}
 	} );
 	// the tap that focused a level box would otherwise drop the selection: select on release too
 	[ 'mouseup', 'touchend' ].forEach( function ( type ) {
@@ -1043,22 +962,11 @@
 		if ( !w ) {
 			return;
 		}
-		if ( ( w === 'lv-level' || w === 'tl-level' ) && /\D/.test( t.value ) ) {
+		if ( w === 'tl-level' && /\D/.test( t.value ) ) {
 			t.value = t.value.replace( /\D/g, '' ); // digits only
 		}
 		var raw = t.value, n = Number( raw );
-		if ( w === 'pick' ) {
-			set( { pickOpen: t.getAttribute( 'data-kind' ), pickQ: raw, pickAll: false } );
-		} else if ( w === 'lv-level' ) {
-			if ( raw !== '' && Number.isInteger( n ) && n >= 1 && n <= D.maxLevel ) {
-				edit( function ( c ) {
-					c.level = n;
-					return c;
-				}, { levelDraft: raw } );
-			} else {
-				set( { levelDraft: raw } );
-			}
-		} else if ( w === 'tl-level' ) {
+		if ( w === 'tl-level' ) {
 			var tg = st._tgt || { tE: 0, tMinL: 1 };
 			set( raw !== '' && Number.isInteger( n ) && n >= tg.tMinL && n <= D.maxLevel ? { tgtDraft: null, tgtL: n, tgtE: tg.tE } : { tgtDraft: raw } );
 		} else if ( w === 'cash' ) {
@@ -1067,11 +975,7 @@
 	} );
 	app.addEventListener( 'focusout', function ( e ) {
 		var w = e.target.getAttribute && e.target.getAttribute( 'data-input' );
-		if ( w === 'lv-level' && st.levelDraft !== null ) {
-			setTimeout( function () {
-				set( { levelDraft: null } );
-			}, 0 );
-		} else if ( w === 'tl-level' && st.tgtDraft !== null ) {
+		if ( w === 'tl-level' && st.tgtDraft !== null ) {
 			setTimeout( function () {
 				set( { tgtDraft: null } );
 			}, 0 );
@@ -1169,6 +1073,43 @@
 				return { name: t[ 0 ], mult: t[ 1 ], icon: icon( D.traitIcons[ t[ 0 ] ] ) || '' };
 			} )
 		};
+		// the brainrot editor's lists, built once
+		var S = window.FFB_SPRITE;
+		ED = {
+			brainrots: BRS.map( function ( r ) {
+				var k = S && S.index[ r[ 0 ] ];
+				return { key: r[ 0 ], name: r[ 0 ], meta: r[ 1 ], metaColor: D.rarityColors[ r[ 1 ] ] || 'var(--b-muted)', right: fmt( r[ 2 ] ) + '/s', hay: ( r[ 0 ] + ' ' + r[ 1 ] ).toLowerCase(),
+					pic: k == null ? null : { backgroundRepeat: 'no-repeat', backgroundSize: ( S.cols * 100 ) + '% ' + ( S.rows * 100 ) + '%',
+						backgroundPosition: ( k % S.cols ) / ( S.cols - 1 ) * 100 + '% ' + Math.floor( k / S.cols ) / ( S.rows - 1 ) * 100 + '%' } };
+			} ),
+			mutations: MUTS.map( function ( m, i ) {
+				return { key: String( i ), name: m[ 0 ], mult: m[ 1 ], right: '×' + m[ 1 ], icon: icon( D.mutationIcons[ m[ 0 ] ] ), color: paint( D.mutationColors[ m[ 0 ] ] || '#8a8a90' ), hay: m[ 0 ].toLowerCase() };
+			} ).sort( function ( x, y ) {
+				return y.mult - x.mult || ( x.name < y.name ? -1 : 1 ); // best first
+			} ),
+			mutLead: function ( i ) {
+				var n = MUTS[ i ][ 0 ], ic = icon( D.mutationIcons[ n ] );
+				return ic ? { icon: ic } : { color: paint( D.mutationColors[ n ] || '#8a8a90' ) };
+			},
+			stages: [],
+			traits: TRAITS_BEST.map( function ( t ) {
+				return { name: t[ 0 ], mult: t[ 1 ], icon: icon( D.traitIcons[ t[ 0 ] ] ) };
+			} )
+		};
+		for ( var e = 0; e <= D.maxEvolution; e++ ) {
+			ED.stages.push( { i: e, name: evoName( e ), icon: e ? icon( D.evolutionIcons[ e - 1 ] ) : '', mult: Math.round( evoF( e ) * 100 ) / 100 } );
+		}
+		if ( !edMod ) {
+			import( 'ffb/editor' ).then( function ( m ) {
+				edMod = m;
+				render();
+			} ).catch( function () {
+				var slot = document.getElementById( 'b-editor-slot' );
+				if ( slot ) {
+					slot.textContent = 'This page needs a newer browser.';
+				}
+			} );
+		}
 		if ( !sameMod ) {
 			// a module from a plain script: import() goes through index.html's import map
 			import( 'ffb/same' ).then( function ( m ) {
