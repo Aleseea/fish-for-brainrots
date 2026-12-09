@@ -404,6 +404,10 @@ export function MyBrainrots( { D, onStats, onClassic } ) {
 				<span style=${ { color: earn[ 1 ] } }>${ earn[ 0 ] }</span>
 			</div>` }
 		</div>
+	</section>`;
+
+	// suggestions about the squares sit just above them, not in the base card
+	const tips = html`<div class="m-tips">
 		${ !inBase.length && named.length > 0 && html`<div class="m-tip">
 			<span>Nothing is marked as in your base yet.</span>
 			<button type="button" onClick=${ () => {
@@ -416,7 +420,7 @@ export function MyBrainrots( { D, onStats, onClassic } ) {
 			<span>${ tip.out ? 'Swap ' + tip.out.name + ' out for ' + tip.inn.name + ': +' + fmt( tip.gain ) + '/s' : 'You have a free slot: move ' + tip.inn.name + ' in for +' + fmt( tip.gain ) + '/s' }</span>
 			<button type="button" onClick=${ () => save( rows.map( ( r ) => ( r === tip.inn ? Object.assign( {}, r, { inBase: true } ) : r === tip.out ? Object.assign( {}, r, { inBase: false } ) : r ) ) ) }>${ tip.out ? 'Swap them' : 'Move it in' }</button>
 		</div>` }
-	</section>`;
+	</div>`;
 
 	const section = ( title, cls, note, noteColor, list, toBase, z, empty ) => html`<section class=${ z.cls } aria-label=${ title }
 		onDragOver=${ z.onDragOver } onDragLeave=${ z.onDragLeave } onDrop=${ z.onDrop }>
@@ -470,6 +474,7 @@ export function MyBrainrots( { D, onStats, onClassic } ) {
 			<div class="m-chips" role="group" aria-label="Sort by"><span class="m-sort-label">Sort</span>
 				${ SORTS.map( ( s ) => html`<button type="button" class="m-chip" aria-pressed=${ sort === s[ 0 ] } onClick=${ () => setSort( s[ 0 ] ) }>${ s[ 1 ] }</button>` ) }</div>
 		</div>
+		${ tips }
 		${ section( 'In your base', 'm-h-base', inBase.length + ' / ' + SLOTS + ' slots · ' + fmt( now ) + '/s', overBy ? 'var(--b-orange)' : 'var(--b-muted)', baseList, true, zb,
 			needle ? 'None of your base matches.' : 'Nothing in your base yet. Tap one in storage and switch on “In my base”.' ) }
 		${ section( 'In storage', 'm-h-store', stored.length + ( stored.length === 1 ? ' brainrot' : ' brainrots' ), 'var(--b-muted)', storeList, false, zs,

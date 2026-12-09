@@ -316,3 +316,5 @@ html.theme-fandom-light .b-root .ffb-same { --ffb-accent: #0070c0; --ffb-line: #
 .m-another { border: 1px solid var(--b-line2); background: transparent; color: var(--b-text); }
 .m-links { margin: 0; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .m-switch span, .m-fold-btn svg { transition: none; } }
+.m-tips { display: flex; flex-direction: column; gap: 8px; }
+.m-tips:empty { display: none; }
