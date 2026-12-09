@@ -32,7 +32,7 @@
 	var app = document.getElementById( 'b-app' );
 	var statusEl = document.getElementById( 'b-status' );
 	var D = null; // the catalog
-	var BRS = [], BR = {}, MUTS = [], TRAITS = [], TM = {}, TRAITS_BEST = [];
+	var BRS = [], BR = {}, MUTS = [], TRAITS = [], TM = {}, TRAITS_BEST = [], TRAIT_I = {};
 	var ties = null;
 	var st = null; // state
 	var stripNode = null, stripLoading = false;
@@ -145,28 +145,39 @@
 	}
 	// how many of the mutation + trait versions share each total (x100), like "Who earns the same"
 	function tieCounts() {
-		var sums = [ 0 ];
-		var T = TRAITS.map( function ( t ) {
-			return t[ 1 ];
-		} );
-		var max = D.maxTraits || 3;
-		( function pick( start, depth, s ) {
-			for ( var i = start; i < T.length; i++ ) {
-				sums.push( s + T[ i ] );
-				if ( depth + 1 < max ) {
-					pick( i + 1, depth + 1, s + T[ i ] );
+		var sets = [ [] ], max = D.maxTraits || 3;
+		( function grow( from, picked ) {
+			for ( var i = from; i < TRAITS.length; i++ ) {
+				var next = picked.concat( [ i ] );
+				sets.push( next );
+				if ( next.length < max ) {
+					grow( i + 1, next );
 				}
 			}
-		}( 0, 0, 0 ) );
-		var by = {}, all = 0;
-		MUTS.forEach( function ( m, i ) {
-			sums.forEach( function ( t ) {
-				var k = Math.round( ( ( i ? m[ 1 ] : 0 ) + t || 1 ) * 100 );
-				by[ k ] = ( by[ k ] || 0 ) + 1;
+		}( 0, [] ) );
+		var by = {}, vals = [], all = 0, most = 0;
+		MUTS.forEach( function ( m, mi ) {
+			sets.forEach( function ( t ) {
+				var v = mi ? m[ 1 ] : 0;
+				t.forEach( function ( i ) {
+					v += TRAITS[ i ][ 1 ];
+				} );
+				var k = Math.round( ( v || 1 ) * 100 );
+				if ( !by[ k ] ) {
+					by[ k ] = [];
+					vals.push( k );
+				}
+				by[ k ].push( { m: mi, t: t } );
 				all++;
 			} );
 		} );
-		return { by: by, all: all };
+		vals.sort( function ( a, b ) {
+			return a - b;
+		} );
+		vals.forEach( function ( k ) {
+			most = Math.max( most, by[ k ].length );
+		} );
+		return { by: by, vals: vals, all: all, max: most };
 	}
 
 	/* ---------- state ---------- */
@@ -181,7 +192,7 @@
 		var s = {
 			cards: [ blank( 1 ) ], nextId: 2, activeId: 1, tradeOn: false, rankMode: 'now', cashUnit: 5,
 			pickOpen: '', pickQ: '', pickAll: false, levelDraft: null, tgtE: null, tgtL: null, tgtDraft: null, cash: '',
-			folds: {}, sameTip: null
+			folds: {}, samePick: null, sameAll: false
 		};
 		if ( saved && Array.isArray( saved.cards ) ) {
 			s.cards = saved.cards.filter( function ( c ) {
@@ -247,6 +258,9 @@
 	function edit( fn, extra ) {
 		var act = active();
 		var patch = extra || {};
+		// a change to the brainrot moves "Who earns the same" back to it, as on the classic page
+		patch.samePick = null;
+		patch.sameAll = false;
 		if ( act ) {
 			patch.cards = st.cards.map( function ( c ) {
 				return c.id === act.id ? fn( Object.assign( {}, c ) ) : c;
@@ -772,30 +786,128 @@
 		return h + '</section>';
 	}
 
+	// "Who earns the same": the classic Value page's chart and list (calc.js renderSame),
+	// drawn with its class names so calc.css styles it the same way
 	function sameFold( act ) {
 		if ( !act || !act.name ) {
 			return fold( 'same', 'Who earns the same', '<p style="margin: 0">Choose a brainrot to see who earns the same.</p>' );
 		}
-		var mine = Math.round( total( act ) * 100 ), others = ( ties.by[ mine ] || 1 ) - 1;
-		var keys = Object.keys( ties.by ).map( Number ).sort( function ( a, b ) {
+		var mine = Math.round( total( act ) * 100 );
+		var shown = st.samePick !== null && ties.by[ st.samePick ] ? st.samePick : mine, list = ties.by[ shown ];
+		var rateOf = function ( k ) {
+			return base( act ) * evoF( act.evo ) * growth( act.level ) * k / 100;
+		};
+		var rateText = function ( k ) {
+			return fmt( rateOf( k ) ) + '/s';
+		};
+		var versions = function ( n ) {
+			return n.toLocaleString( 'en-US' ) + ( n === 1 ? ' version' : ' versions' );
+		};
+		var x2 = function ( k ) {
+			return '×' + ( k / 100 ).toFixed( 2 );
+		};
+		var mineKey = act.traits.map( function ( n ) {
+			return TRAIT_I[ n ];
+		} ).sort( function ( a, b ) {
 			return a - b;
+		} ).join();
+		var n = ties.by[ mine ].length;
+		var h = '<div class="ffb-same b-same">';
+		h += '<p class="ffb-same-sum">' + esc( MUTS[ act.mut ][ 0 ] + ( act.traits.length ? ' + ' + act.traits.join( ', ' ) : '' ) + ' ' + act.name + ', ' + ( act.evo ? 'Evo ' + act.evo + ', ' : '' ) + 'level ' + act.level + ': ' ) +
+			'<b>' + x2( mine ) + ' · ' + esc( rateText( mine ) ) + '</b>' +
+			( n > 1 ? '. ' + ( n - 1 ).toLocaleString( 'en-US' ) + ' other ' + ( n === 2 ? 'version earns' : 'versions earn' ) + ' exactly the same.' : '. No other version earns exactly this.' ) + '</p>';
+		h += '<p class="ffb-same-note">Every brainrot has the same ' + ties.all.toLocaleString( 'en-US' ) + ' mutation and trait versions. Each bar is one income; its height is how many versions earn it. The gold bar is the brainrot above, and the $/s under the bars are for it at its level and evolution.</p>';
+		h += '<div class="ffb-same-legend" aria-hidden="true">' + [ [ 't0', 'no traits' ], [ 't1', '1 trait' ], [ 't2', '2 traits' ], [ 't3', '3 traits' ], [ 'mine', 'this one' ] ].map( function ( x ) {
+			return '<span><i class="ffb-same-key ffb-same-key-' + x[ 0 ] + '"></i>' + x[ 1 ] + '</span>';
+		} ).join( '' ) + '</div>';
+
+		// the chart: one bar per income, stacked by how many traits
+		var W = 760, H = 290, L = 40, R = 10, T = 10, B = 44;
+		var lo = ties.vals[ 0 ], hi = ties.vals[ ties.vals.length - 1 ];
+		var pw = W - L - R, ph = H - T - B, step = pw / ( ( hi - lo ) / 25 + 1 ), bw = Math.max( 2, step - 1.5 );
+		var xOf = function ( k ) {
+			return L + ( k - lo ) / 25 * step;
+		};
+		var yOf = function ( c ) {
+			return T + ph - c / ties.max * ph;
+		};
+		var r1 = function ( v ) {
+			return Math.round( v * 100 ) / 100;
+		};
+		var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="How many mutation and trait versions earn each multiplier"><g class="ffb-same-axis">';
+		[ 0, 100, 200, 300 ].forEach( function ( c ) {
+			if ( c <= ties.max ) {
+				svg += '<line x1="' + L + '" x2="' + ( W - R ) + '" y1="' + r1( yOf( c ) ) + '" y2="' + r1( yOf( c ) ) + '"></line><text x="' + ( L - 6 ) + '" y="' + r1( yOf( c ) + 4 ) + '" text-anchor="end">' + c + '</text>';
+			}
 		} );
-		var most = Math.max.apply( null, keys.map( function ( k ) {
-			return ties.by[ k ];
-		} ) );
-		var bw = 1000 / keys.length;
-		var bars = keys.map( function ( k, i ) {
-			var hgt = Math.max( 2, ties.by[ k ] / most * 96 ), shown = st.sameTip === k;
-			return '<rect data-act="same-bar" data-k="' + k + '" x="' + ( i * bw ) + '" y="' + ( 100 - hgt ) + '" width="' + Math.max( 0.6, bw * 0.8 ) + '" height="' + hgt + '" fill="' + ( k === mine ? '#f2c230' : shown ? '#0094f8' : '#5a6a7a' ) + '"><title>×' + ( k / 100 ) + ': ' + ties.by[ k ] + ' versions</title></rect>';
-		} ).join( '' );
-		var factor = base( act ) * evoF( act.evo ) * growth( act.level );
-		var tip = st.sameTip !== null && ties.by[ st.sameTip ] ? '×' + ( st.sameTip / 100 ) + ' · ' + fmt( factor * st.sameTip / 100 ) + '/s for this brainrot at its level · ' + ties.by[ st.sameTip ].toLocaleString( 'en-US' ) + ' versions' :
-			'Tap a bar to see its income.';
-		return fold( 'same', 'Who earns the same', '<div class="b-same"><p style="margin: 0 0 6px; color: var(--b-text); font-weight: 700">' + letterOf( act ) + ' (×' + ( mine / 100 ) + '): ' +
-			( others ? others.toLocaleString( 'en-US' ) + ' other ' + ( others === 1 ? 'version' : 'versions' ) + ' match' : 'no other version matches' ) + '</p>' +
-			'<svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Every mutation and trait version, grouped by income; the gold bar is ' + letterOf( act ) + '">' + bars + '</svg>' +
-			'<p class="b-same-tip" aria-live="polite">' + esc( tip ) + '</p>' +
-			'<p class="b-same-cap">Every brainrot has the same ' + ties.all.toLocaleString( 'en-US' ) + ' mutation and trait versions. Each bar is one income, and its height is how many versions earn it. The gold bar is ' + letterOf( act ) + '.</p></div>' );
+		[ 1, 4, 7, 10, 13, 16, 19, 22 ].forEach( function ( v ) {
+			if ( v * 100 <= hi ) {
+				var x = r1( xOf( v * 100 ) + bw / 2 );
+				svg += '<text x="' + x + '" y="' + ( T + ph + 16 ) + '" text-anchor="middle">×' + v + '</text><text x="' + x + '" y="' + ( T + ph + 31 ) + '" text-anchor="middle">' + esc( fmt( rateOf( v * 100 ) ) ) + '</text>';
+			}
+		} );
+		svg += '</g>';
+		ties.vals.forEach( function ( k ) {
+			var vs = ties.by[ k ], counts = [ 0, 0, 0, 0 ], y = T + ph;
+			vs.forEach( function ( c ) {
+				counts[ Math.min( 3, c.t.length ) ]++;
+			} );
+			svg += '<g class="ffb-same-bar" data-act="same-bar" data-k="' + k + '" tabindex="0" role="button" aria-label="' + x2( k ) + ', ' + versions( vs.length ) + '">';
+			counts.forEach( function ( c, t ) {
+				if ( c ) {
+					var hh = c / ties.max * ph;
+					y -= hh;
+					svg += '<rect x="' + r1( xOf( k ) ) + '" y="' + r1( y ) + '" width="' + r1( bw ) + '" height="' + r1( hh ) + '" class="' + ( k === mine ? 'ffb-same-mine' : 'ffb-same-t' + t + ( k !== shown && st.samePick !== null ? ' ffb-same-dim' : '' ) ) + '"></rect>';
+				}
+			} );
+			if ( k === shown && k !== mine ) {
+				svg += '<rect x="' + r1( xOf( k ) - 1 ) + '" y="' + r1( yOf( vs.length ) - 1 ) + '" width="' + r1( bw + 2 ) + '" height="' + r1( vs.length / ties.max * ph + 2 ) + '" class="ffb-same-ring"></rect>';
+			}
+			svg += '<rect x="' + r1( xOf( k ) ) + '" y="' + T + '" width="' + r1( Math.max( bw, step ) ) + '" height="' + ph + '" class="ffb-same-hit"></rect></g>';
+		} );
+		svg += '<line x1="' + L + '" x2="' + ( W - R ) + '" y1="' + ( T + ph ) + '" y2="' + ( T + ph ) + '" class="ffb-same-base"></line></svg>';
+		h += '<div class="ffb-same-chart">' + svg + '</div>';
+		h += '<p class="ffb-same-tip" aria-live="polite">' + sameTipHtml( shown, mine, act ) + '</p>';
+
+		// the versions at the shown income, grouped by mutation (best first)
+		h += '<h3 class="ffb-same-h">' + ( st.samePick !== null && shown !== mine ? 'Every version at ' + x2( shown ) + ' (' + esc( rateText( shown ) ) + '): ' + list.length.toLocaleString( 'en-US' ) : 'Earns the same as this one: ' + versions( list.length ) ) + '</h3>';
+		var groups = {}, order = [];
+		list.forEach( function ( c ) {
+			if ( !groups[ c.m ] ) {
+				groups[ c.m ] = [];
+				order.push( c.m );
+			}
+			groups[ c.m ].push( c );
+		} );
+		order.sort( function ( a, b ) {
+			return MUTS[ b ][ 1 ] - MUTS[ a ][ 1 ] || b - a;
+		} );
+		h += '<div class="ffb-same-ties">' + ( st.sameAll ? order : order.slice( 0, 5 ) ).map( function ( mi ) {
+			var mn = MUTS[ mi ][ 0 ], mic = mi ? icon( D.mutationIcons[ mn ] ) : '';
+			return '<div class="ffb-same-row"><div class="ffb-same-mut">' +
+				( mi ? ( mic ? '<img class="ffb-icon b-same-mic" src="' + esc( mic ) + '" alt="" referrerpolicy="no-referrer">' : '<span class="b-same-sw" style="background: ' + esc( paint( D.mutationColors[ mn ] ) ) + '"></span>' ) : '' ) +
+				'<span>' + esc( mn ) + '</span></div><div class="ffb-same-sets">' + groups[ mi ].map( function ( c ) {
+					var names = c.t.map( function ( i ) {
+						return TRAITS[ i ][ 0 ];
+					} );
+					var yours = c.m === act.mut && c.t.join() === mineKey;
+					return '<span class="ffb-same-set' + ( c.t.length ? '' : ' ffb-same-none' ) + ( yours ? ' ffb-same-yours' : '' ) + '" title="' + esc( names.length ? names.join( ', ' ) : 'no traits' ) + '">' +
+						( c.t.length ? names.map( function ( nm ) {
+							var u = icon( D.traitIcons[ nm ] );
+							return u ? '<img class="ffb-icon" src="' + esc( u ) + '" alt="' + esc( nm ) + '" referrerpolicy="no-referrer" loading="lazy">' : '<span class="ffb-same-tname">' + esc( nm ) + '</span>';
+						} ).join( '' ) : 'no traits' ) + '</span>';
+				} ).join( '' ) + '</div></div>';
+		} ).join( '' ) +
+			( order.length > 5 ? '<button type="button" class="ffb-same-link" data-act="same-all">' + ( st.sameAll ? 'Show fewer' : 'Show all ' + order.length + ' mutations' ) + '</button>' : '' ) + '</div>';
+		if ( st.samePick !== null && shown !== mine ) {
+			h += '<div class="ffb-same-links"><button type="button" class="ffb-same-link" data-act="same-back">Back to this brainrot</button></div>';
+		}
+		return fold( 'same', 'Who earns the same', h + '</div>' );
+	}
+	function sameTipHtml( k, mine, act ) {
+		var vs = ties.by[ k ] || [];
+		return '<strong>×' + ( k / 100 ).toFixed( 2 ) + ' · ' + esc( fmt( base( act ) * evoF( act.evo ) * growth( act.level ) * k / 100 ) ) + '/s</strong> · ' +
+			vs.length.toLocaleString( 'en-US' ) + ( vs.length === 1 ? ' version' : ' versions' ) + ( k === mine ? ' (this one)' : '' ) + '. Tap a bar to list them.';
 	}
 
 	/* ---------- the wiki's rarity chart ---------- */
@@ -1014,7 +1126,14 @@
 				set( { rankMode: t.getAttribute( 'data-mode' ) } );
 				break;
 			case 'same-bar':
-				set( { sameTip: Number( t.getAttribute( 'data-k' ) ) } );
+				var sk = Number( t.getAttribute( 'data-k' ) ), sa = active();
+				set( { samePick: sa && sk === Math.round( total( sa ) * 100 ) ? null : sk, sameAll: false } );
+				break;
+			case 'same-all':
+				set( { sameAll: !st.sameAll } );
+				break;
+			case 'same-back':
+				set( { samePick: null, sameAll: false } );
 				break;
 			case 'fold':
 				// slide open/closed in place (no redraw, so it animates)
@@ -1027,6 +1146,21 @@
 					placeStrip( act );
 				}
 				break;
+		}
+	} );
+	// "Who earns the same": pointing at a bar shows its income and count; Enter or Space picks it
+	app.addEventListener( 'mouseover', function ( e ) {
+		var g = e.target.closest && e.target.closest( '.ffb-same-bar' ), a = active();
+		var tipEl = g && app.querySelector( '.ffb-same-tip' );
+		if ( tipEl && a && a.name ) {
+			tipEl.innerHTML = sameTipHtml( Number( g.getAttribute( 'data-k' ) ), Math.round( total( a ) * 100 ), a );
+		}
+	} );
+	app.addEventListener( 'keydown', function ( e ) {
+		var g = e.target.closest && e.target.closest( '.ffb-same-bar' );
+		if ( g && ( e.key === 'Enter' || e.key === ' ' ) ) {
+			e.preventDefault();
+			g.dispatchEvent( new MouseEvent( 'click', { bubbles: true } ) );
 		}
 	} );
 	app.addEventListener( 'focusin', function ( e ) {
@@ -1173,6 +1307,10 @@
 		TM = {};
 		TRAITS.forEach( function ( t ) {
 			TM[ t[ 0 ] ] = t;
+		} );
+		TRAIT_I = {};
+		TRAITS.forEach( function ( t, i ) {
+			TRAIT_I[ t[ 0 ] ] = i;
 		} );
 		TRAITS_BEST = TRAITS.slice().sort( function ( a, b ) {
 			return b[ 1 ] - a[ 1 ];

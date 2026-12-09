@@ -181,9 +181,6 @@ img.b-picker-lead { object-fit: contain; }
 .b-bar-fill.b-act { background: #0094f8; }
 
 /* who earns the same */
-.b-same svg { display: block; width: 100%; height: 120px; }
-.b-same-cap { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--b-faint); }
-.b-same-tip { margin: 6px 0 0; font-size: 13px; color: var(--b-soft); }
 
 /* the wiki's rarity chart (calc.css styles it); its pictures from the site's sprite */
 .ffb-sprite { background-image: url(brainrot-sprite.webp?v=a8f8faa902) !important; }
@@ -210,3 +207,9 @@ img.b-picker-lead { object-fit: contain; }
 .b-trade-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .b-trade-ic { display: inline-flex; flex: 0 0 auto; }
 .b-trade-ic svg { width: 28px; height: 28px; }
+
+/* "Who earns the same": calc.css draws it (the classic page's look); these are its colours here */
+.b-root .ffb-same { --ffb-accent: #0094f8; --ffb-line: #38383d; color: var(--b-text); }
+html.theme-fandom-light .b-root .ffb-same { --ffb-accent: #0070c0; --ffb-line: #cfd1d8; }
+.b-root .ffb-same .b-same-mic { width: 22px; height: 22px; object-fit: contain; }
+.b-root .ffb-same .b-same-sw { width: 14px; height: 14px; border-radius: 4px; flex: 0 0 auto; }
