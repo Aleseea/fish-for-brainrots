@@ -35,6 +35,7 @@
 	var BRS = [], BR = {}, MUTS = [], TRAITS = [], TM = {}, TRAITS_BEST = [], TRAIT_I = {};
 	var sameMod = null, sameNode = null, sameCat = null; // components/same.js (Preact), loaded on start
 	var edMod = null, edNode = null, ED = null, planMod = null, planNode = null; // components/editor.js (Preact): the brainrot editor
+	var sqMod = null, sqNode = null, tradeMod = null, tradeNode = null; // components/squares.js and trade.js
 	var st = null; // state
 	var stripNode = null, stripLoading = false;
 
@@ -65,21 +66,8 @@
 		}
 		return window.ffbIconUrl ? ( window.ffbIconUrl( path, w || 40 ) || '' ) : '';
 	}
-	function img( src, cls, alt ) {
-		return src ? '<img class="' + cls + '" src="' + esc( src ) + '" alt="' + esc( alt || '' ) + '" referrerpolicy="no-referrer" loading="lazy">' : '';
-	}
 	function paint( c ) {
 		return c && BLENDS[ c ] ? BLENDS[ c ] : ( c || '#8a8a90' );
-	}
-	function spritePic( name, px ) {
-		var S = window.FFB_SPRITE;
-		var k = S && S.index[ name ];
-		if ( k == null ) {
-			return '<span class="b-q" aria-hidden="true">?</span>';
-		}
-		var x = ( k % S.cols ) / ( S.cols - 1 ) * 100, y = Math.floor( k / S.cols ) / ( S.rows - 1 ) * 100;
-		return '<span class="b-pic ffb-sprite" aria-hidden="true" style="' + ( px ? 'display: block; width: ' + px + 'px; height: ' + px + 'px; flex-shrink: 0; ' : '' ) +
-			'background-repeat: no-repeat; background-size: ' + ( S.cols * 100 ) + '% ' + ( S.rows * 100 ) + '%; background-position: ' + x + '% ' + y + '%"></span>';
 	}
 
 	/* ---------- the game's maths (Module:Brainrot) ---------- */
@@ -248,47 +236,68 @@
 	}
 
 	/* ---------- pieces of the page ---------- */
-	function square( c, act ) {
-		var on = act && c.id === act.id;
-		var rc = c.name && BR[ c.name ] ? ( D.rarityColors[ BR[ c.name ][ 1 ] ] || '#38383d' ) : '#38383d';
-		var mutIcon = c.mut ? icon( D.mutationIcons[ MUTS[ c.mut ][ 0 ] ] ) : '';
-		var evoIcon = c.evo ? icon( D.evolutionIcons[ c.evo - 1 ] ) : '';
-		var aria = letterOf( c ) + ': ' + ( c.mut ? MUTS[ c.mut ][ 0 ] + ' ' : '' ) + ( c.name || 'no brainrot chosen' ) + ', ' +
-			( c.traits.join( ', ' ) || 'no traits' ) + ', ' + evoName( c.evo ) + ', level ' + c.level;
-		var side = st.tradeOn && c.side ? '<span class="b-side" aria-hidden="true" style="background: ' + ( c.side === 'give' ? 'var(--b-orange)' : 'var(--b-blue)' ) + '"></span>' : '';
-		return '<button type="button" role="tab" class="b-sq" data-act="pick-card" data-id="' + c.id + '" aria-selected="' + !!on + '" aria-label="' + esc( aria ) + '"' +
-			( st.tradeOn ? ' draggable="true" data-drag="' + c.id + '"' : '' ) + ' style="border-color: ' + rc + '">' +
-			( c.name ? spritePic( c.name ) : '<span class="b-q" aria-hidden="true">?</span>' ) +
-			'<span class="b-letter">' + letterOf( c ) + '</span>' +
-			( mutIcon ? img( mutIcon, 'b-mut' ) : '' ) +
-			'<span class="b-traits">' + byBest( c.traits ).map( function ( n ) {
-				return img( icon( D.traitIcons[ n ] ), '' );
-			} ).join( '' ) + '</span>' +
-			'<span class="b-lv">' + ( evoIcon ? img( evoIcon, '' ) : '' ) + '<span>Lv ' + c.level + '</span></span>' + side + '</button>';
+	// what one square shows (components/squares.js draws it)
+	function squareView( c ) {
+		var S = window.FFB_SPRITE, k = c.name && S ? S.index[ c.name ] : null;
+		var mi = c.mut ? icon( D.mutationIcons[ MUTS[ c.mut ][ 0 ] ] ) : '';
+		return {
+			id: c.id, letter: letterOf( c ), side: c.side, level: c.level,
+			border: c.name && BR[ c.name ] ? ( D.rarityColors[ BR[ c.name ][ 1 ] ] || '#38383d' ) : '#38383d',
+			pic: k == null ? null : { backgroundRepeat: 'no-repeat', backgroundSize: ( S.cols * 100 ) + '% ' + ( S.rows * 100 ) + '%',
+				backgroundPosition: ( k % S.cols ) / ( S.cols - 1 ) * 100 + '% ' + Math.floor( k / S.cols ) / ( S.rows - 1 ) * 100 + '%' },
+			mut: mi ? { src: mi } : null,
+			traits: byBest( c.traits ).map( function ( n ) {
+				return { src: icon( D.traitIcons[ n ] ) };
+			} ).filter( function ( t ) {
+				return t.src;
+			} ),
+			evo: c.evo ? icon( D.evolutionIcons[ c.evo - 1 ] ) : '',
+			aria: letterOf( c ) + ': ' + ( c.mut ? MUTS[ c.mut ][ 0 ] + ' ' : '' ) + ( c.name || 'no brainrot chosen' ) + ', ' +
+				( c.traits.join( ', ' ) || 'no traits' ) + ', ' + evoName( c.evo ) + ', level ' + c.level
+		};
 	}
-	function addButton( side, label ) {
-		if ( st.cards.length >= ( D.maxPerSide || 6 ) ) {
-			return '';
+	// the Preact parts keep their own node across redraws; this puts it in its slot
+	function place( slotId, node, mod ) {
+		var slot = document.getElementById( slotId );
+		if ( !slot || !mod ) {
+			return null;
 		}
-		return '<button type="button" class="b-add" data-act="add" data-side="' + side + '" aria-label="' + esc( label ) + '">+</button>';
+		slot.textContent = '';
+		slot.appendChild( node );
+		return node;
 	}
-	function squaresHtml( act, sums ) {
-		if ( !st.tradeOn ) {
-			return '<div class="b-grid" role="tablist" aria-label="Your brainrots">' + st.cards.map( function ( c ) {
-				return square( c, act );
-			} ).join( '' ) + addButton( '', 'Add a brainrot' ) + '</div>';
+	function placeSquares( act, sums ) {
+		sqNode = sqNode || document.createElement( 'div' );
+		if ( !place( 'b-squares-slot', sqNode, sqMod ) ) {
+			return;
 		}
-		function zone( key, label, color, total ) {
-			var list = st.cards.filter( function ( c ) {
-				return ( c.side || 'out' ) === key;
-			} );
-			return '<div class="b-zone" data-zone="' + key + '"><div class="b-zone-head"><b style="color: ' + color + '">' + label + '</b><span>' + ( total || '' ) + '</span></div>' +
-				'<div class="b-grid" role="tablist" aria-label="' + label + '">' + list.map( function ( c ) {
-					return square( c, act );
-				} ).join( '' ) + addButton( key === 'out' ? '' : key, 'Add a brainrot to ' + label ) + '</div></div>';
+		sqMod.mountSquares( sqNode, {
+			cards: st.cards.map( squareView ), activeId: act ? act.id : 0, tradeOn: st.tradeOn,
+			canAdd: st.cards.length < ( D.maxPerSide || 6 ), sums: sums,
+			onPick: function ( id ) {
+				set( { activeId: id } );
+			},
+			onAdd: addCard,
+			onMove: function ( id, side ) {
+				set( { activeId: id, cards: st.cards.map( function ( c ) {
+					return c.id === id ? Object.assign( {}, c, { side: side } ) : c;
+				} ) } );
+			}
+		} );
+	}
+	function placeTrade( view ) {
+		tradeNode = tradeNode || document.createElement( 'div' );
+		if ( !view || !place( 'b-trade-check-slot', tradeNode, tradeMod ) ) {
+			return;
 		}
-		return '<div class="b-trade-rows">' + zone( 'give', 'I give', 'var(--b-orange)', sums.give ) + zone( 'get', 'I get', 'var(--b-blue)', sums.get ) +
-			zone( 'out', 'Not in the trade', 'var(--b-soft)', '' ) + '</div>';
+		tradeMod.mountTradeCheck( tradeNode, Object.assign( {
+			whyOpen: !!st.folds.why,
+			onWhy: function ( open ) {
+				// remembered for next time; the fold opens itself (no redraw)
+				st.folds.why = open;
+				save();
+			}
+		}, view ) );
 	}
 
 	function fold( key, title, body ) {
@@ -399,31 +408,16 @@
 		h += '<div class="b-cols">';
 
 		/* top: squares + comparison or verdict */
-		h += '<div class="b-area-top">' + squaresHtml( act, { give: give.length ? fmt( sum( give, inc ) ) + '/s' : '', get: get.length ? fmt( sum( get, inc ) ) + '/s' : '' } );
+		h += '<div class="b-area-top"><div id="b-squares-slot">' + ( sqMod ? '' : 'Loading…' ) + '</div>';
+		var tradeView = null;
 		if ( !st.tradeOn ) {
 			h += '<p class="b-box" style="color: ' + cmpColor + '">' + esc( cmpText ) + '</p>';
 		} else {
-			var names = function ( list ) {
-				return list.length ? list.map( letterOf ).join( ', ' ) : 'nothing yet';
+			var side = function ( list ) {
+				return { names: list.length ? list.map( letterOf ).join( ', ' ) : 'nothing yet', now: fmt( sum( list, inc ) ) + '/s', max: fmt( sum( list, maxed ) ) + '/s' };
 			};
-			h += '<section class="b-section"><h2>Is this trade fair?</h2>' +
-				'<div class="b-side-line"><b style="color: var(--b-orange)">I give:</b> ' + names( give ) + '<br><span style="color: var(--b-soft)">' + fmt( sum( give, inc ) ) + '/s today · ' + fmt( sum( give, maxed ) ) + '/s maxed</span></div>' +
-				'<div class="b-side-line"><b style="color: var(--b-blue)">I get:</b> ' + names( get ) + '<br><span style="color: var(--b-soft)">' + fmt( sum( get, inc ) ) + '/s today · ' + fmt( sum( get, maxed ) ) + '/s maxed</span></div>' +
-				'<div class="b-verdict">' + verdictLines.map( function ( l ) {
-					return '<div style="color: ' + l.color + '">' + esc( l.text ) + '</div>';
-				} ).join( '' ) + '</div>';
-			if ( take.length + pass.length ) {
-				h += '<div class="b-folds">' + fold( 'why', 'Why? ' + take.length + ' to take · ' + pass.length + ' to pass',
-					'<div class="b-reasons" style="display: flex; flex-direction: column; gap: 10px">' +
-					( take.length ? '<div><b style="color: var(--b-blue)">Reasons to take it</b><ul>' + take.map( function ( t ) {
-						return '<li>' + esc( t ) + '</li>';
-					} ).join( '' ) + '</ul></div>' : '' ) +
-					( pass.length ? '<div><b style="color: var(--b-orange)">Reasons to pass</b><ul>' + pass.map( function ( t ) {
-						return '<li>' + esc( t ) + '</li>';
-					} ).join( '' ) + '</ul></div>' : '' ) +
-					'<p style="margin: 0; color: var(--b-faint)">The verdict counts income only. What these could pass on in the Fuse or Mutation Machine isn\'t priced in.</p></div>' ) + '</div>';
-			}
-			h += '</section>';
+			tradeView = { give: side( give ), get: side( get ), lines: verdictLines, take: take, pass: pass };
+			h += '<div id="b-trade-check-slot">' + ( tradeMod ? '' : 'Loading…' ) + '</div>';
 		}
 		h += '</div>';
 
@@ -446,6 +440,8 @@
 		var keepY = window.scrollY;
 		app.innerHTML = h;
 		// the Preact parts keep their own nodes across redraws: put them back first
+		placeSquares( act, { give: give.length ? fmt( sum( give, inc ) ) + '/s' : '', get: get.length ? fmt( sum( get, inc ) ) + '/s' : '' } );
+		placeTrade( tradeView );
 		placeEditor( act );
 		placePlan( act );
 		placeStrip( act );
@@ -812,15 +808,6 @@
 		}
 		var a = t.getAttribute( 'data-act' ), act = active(), kind = t.getAttribute( 'data-kind' );
 		switch ( a ) {
-			case 'trade':
-				set( { tradeOn: !st.tradeOn } );
-				break;
-			case 'pick-card':
-				set( { activeId: Number( t.getAttribute( 'data-id' ) ) } );
-				break;
-			case 'add':
-				addCard( t.getAttribute( 'data-side' ) );
-				break;
 			case 'remove':
 				if ( act ) {
 					var rest = st.cards.filter( function ( c ) {
@@ -852,57 +839,6 @@
 				break;
 		}
 	} );
-	// computer: drag squares between I give / I get / Not in the trade (touch screens tap instead)
-	var dragId = null;
-	app.addEventListener( 'dragstart', function ( e ) {
-		var sq = e.target.closest && e.target.closest( '[data-drag]' );
-		if ( !sq ) {
-			return;
-		}
-		dragId = Number( sq.getAttribute( 'data-drag' ) );
-		if ( e.dataTransfer ) {
-			e.dataTransfer.effectAllowed = 'move';
-			e.dataTransfer.setData( 'text/plain', String( dragId ) );
-		}
-	} );
-	function zoneOf( e ) {
-		return e.target.closest && e.target.closest( '[data-zone]' );
-	}
-	function clearOver() {
-		Array.prototype.forEach.call( app.querySelectorAll( '[data-zone]' ), function ( z ) {
-			z.classList.remove( 'b-over-give', 'b-over-get', 'b-over-out' );
-		} );
-	}
-	app.addEventListener( 'dragover', function ( e ) {
-		var z = zoneOf( e );
-		if ( dragId === null || !z ) {
-			return;
-		}
-		e.preventDefault();
-		clearOver();
-		z.classList.add( 'b-over-' + z.getAttribute( 'data-zone' ) );
-	} );
-	app.addEventListener( 'drop', function ( e ) {
-		var z = zoneOf( e );
-		if ( dragId === null || !z ) {
-			return;
-		}
-		e.preventDefault();
-		var id = dragId, side = z.getAttribute( 'data-zone' );
-		dragId = null;
-		set( { activeId: id, cards: st.cards.map( function ( c ) {
-			if ( c.id === id ) {
-				c = Object.assign( {}, c );
-				c.side = side === 'out' ? '' : side;
-			}
-			return c;
-		} ) } );
-	} );
-	app.addEventListener( 'dragend', function () {
-		dragId = null;
-		clearOver();
-	} );
-
 	/* ---------- start ---------- */
 	function start( html, offlineAt ) {
 		var holder = document.createElement( 'div' );
@@ -969,6 +905,23 @@
 		};
 		for ( var e = 0; e <= D.maxEvolution; e++ ) {
 			ED.stages.push( { i: e, name: evoName( e ), icon: e ? icon( D.evolutionIcons[ e - 1 ] ) : '', mult: Math.round( evoF( e ) * 100 ) / 100 } );
+		}
+		if ( !sqMod ) {
+			import( 'ffb/squares' ).then( function ( m ) {
+				sqMod = m;
+				render();
+			} ).catch( function () {
+				var slot = document.getElementById( 'b-squares-slot' );
+				if ( slot ) {
+					slot.textContent = 'This page needs a newer browser.';
+				}
+			} );
+		}
+		if ( !tradeMod ) {
+			import( 'ffb/trade' ).then( function ( m ) {
+				tradeMod = m;
+				render();
+			} ).catch( function () {} );
 		}
 		if ( !planMod ) {
 			import( 'ffb/plan' ).then( function ( m ) {
