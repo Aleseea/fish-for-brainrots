@@ -720,7 +720,7 @@
 			return;
 		}
 		// the same box as the "Try the new Value page" one on the classic pages
-		el.innerHTML = '<span class="site-beta-tag">BETA</span> You\'re using the new page: Value and Trading open here. <a href="#value" data-beta-mode="off">Switch back to classic</a> any time.';
+		el.innerHTML = '<span class="site-beta-tag">BETA</span> You\'re using the new pages: Value, Trading and My Brainrots open in beta. <a href="#value" data-beta-mode="off">Switch back to classic</a> any time.';
 	}
 	document.addEventListener( 'click', function ( e ) {
 		var b = e.target.closest && e.target.closest( '[data-beta-mode]' );
@@ -729,9 +729,13 @@
 		}
 		// "Switch back to classic": beta mode off, then the classic page you were on
 		e.preventDefault();
-		try {
-			localStorage.setItem( MODE_KEY, '0' );
-		} catch ( err ) {}
+		if ( window.ffbSetBetaMode ) {
+			window.ffbSetBetaMode( false, st && st.tradeOn ? 'trade' : 'value' ); // counted (app.js)
+		} else {
+			try {
+				localStorage.setItem( MODE_KEY, '0' );
+			} catch ( err ) {}
+		}
 		location.hash = st && st.tradeOn ? '#trade' : '#value';
 	} );
 	drawMode();

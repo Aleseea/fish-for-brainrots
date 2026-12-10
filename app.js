@@ -65,6 +65,29 @@
 		} catch ( e ) {}
 	}
 
+	// one anonymous event, like the tab counts (no cookies, nothing personal)
+	function countEvent( path, title ) {
+		try {
+			if ( window.goatcounter && typeof window.goatcounter.count === 'function' ) {
+				window.goatcounter.count( { path: path, title: title, event: true } );
+			}
+		} catch ( e ) {}
+	}
+	// beta mode is one switch for the whole site. Turning it on or off is counted once, with the
+	// page it happened on (value, trade or mine): beta-on-value, beta-off-mine...
+	function setBetaMode( on, where ) {
+		var was = false;
+		try {
+			was = localStorage.getItem( 'ffb-beta-mode' ) === '1';
+			localStorage.setItem( 'ffb-beta-mode', on ? '1' : '0' );
+		} catch ( e ) {}
+		if ( was !== on ) {
+			countEvent( ( on ? 'beta-on-' : 'beta-off-' ) + where, ( on ? 'Beta turned on from ' : 'Switched back to classic from ' ) + where );
+		}
+		window.dispatchEvent( new Event( 'ffb-beta-mode' ) );
+	}
+	window.ffbSetBetaMode = setBetaMode;
+
 	function show( name ) {
 		// beta mode (opted in on the Value or Trade page, beta.js): Value, Trading and the home
 		// page open the beta instead; #beta-trade opens it in trade mode, #beta-value without
@@ -80,9 +103,7 @@
 		if ( /^beta(-trade|-value)?$/.test( name ) ) {
 			name = 'beta';
 			// trying the beta turns beta mode on, until "Switch back to classic" (beta.js)
-			try {
-				localStorage.setItem( 'ffb-beta-mode', '1' );
-			} catch ( e ) {}
+			setBetaMode( true, lit );
 		}
 		// Value is the home page (user, 2026-10-23)
 		if ( TABS.indexOf( name ) === -1 ) {
@@ -1582,10 +1603,7 @@
 		}
 	}
 	function setBeta( on ) {
-		try {
-			localStorage.setItem( 'ffb-beta-mode', on ? '1' : '0' );
-		} catch ( e ) {}
-		window.dispatchEvent( new Event( 'ffb-beta-mode' ) );
+		setBetaMode( on, 'mine' );
 	}
 	var mineNode = null, mineTry = null, mineLoading = false, mineShown = false;
 	function classicTab( label ) {
@@ -1630,11 +1648,14 @@
 			root.appendChild( mineNode );
 		}
 		mineNode.hidden = !use;
-		if ( use && !mineShown ) {
+		// on screen (Profile is the page showing, not just built behind another one)
+		var seen = use && !document.getElementById( 'panel-collection' ).hidden;
+		if ( seen && !mineShown ) {
 			// shown again: it picks up anything changed on the classic page meanwhile
 			window.dispatchEvent( new Event( 'ffb-mine-show' ) );
+			countEvent( 'tab-beta-mine', 'Tab: My Brainrots beta' );
 		}
-		mineShown = use;
+		mineShown = seen;
 		if ( !use || mineNode.firstChild || mineLoading ) {
 			return;
 		}
@@ -1669,6 +1690,9 @@
 		mineTimer = setTimeout( placeMine, 20 );
 	} ).observe( document.getElementById( 'slot-collection' ), { subtree: true, childList: true, attributes: true, attributeFilter: [ 'class' ] } );
 	window.addEventListener( 'ffb-beta-mode', placeMine );
+	window.addEventListener( 'hashchange', function () {
+		setTimeout( placeMine, 0 );
+	} );
 
 	// installable, and the page itself opens without a signal
 	if ( 'serviceWorker' in navigator ) {
