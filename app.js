@@ -1606,6 +1606,18 @@
 		setBetaMode( on, 'mine' );
 	}
 	var mineNode = null, mineTry = null, mineLoading = false, mineShown = false;
+	// which Profile section is on screen, counted like the tabs: profile-brainrots,
+	// profile-upgrade-plan, profile-keep-or-swap, profile-same-level, profile-my-stats
+	// (once each time it's shown; leaving Profile and coming back counts again)
+	var lastSection = null;
+	function countSection( on ) {
+		var label = on && !document.getElementById( 'panel-collection' ).hidden ? on.textContent.trim().replace( /\s*\(\d+\)$/, '' ) : '';
+		var key = label ? label.toLowerCase().replace( /[^a-z0-9]+/g, '-' ).replace( /^-|-$/g, '' ) : null;
+		if ( key && key !== lastSection ) {
+			countEvent( 'profile-' + key, 'Profile: ' + label );
+		}
+		lastSection = key;
+	}
 	function classicTab( label ) {
 		return Array.prototype.filter.call( document.querySelectorAll( '#slot-collection .ffb-base-tab' ), function ( b ) {
 			return b.textContent.trim().indexOf( label ) === 0;
@@ -1617,6 +1629,7 @@
 		if ( !root || !catalog ) {
 			return;
 		}
+		countSection( on );
 		var listTab = !!on && /^Brainrots/.test( on.textContent.trim() );
 		var use = betaOn() && listTab;
 		// the classic list and its Your base card make way for the new page
