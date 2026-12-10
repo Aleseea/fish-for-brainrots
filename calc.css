@@ -595,6 +595,57 @@
 	min-width: 180px;
 }
 
+/* the evolution picker opens as a grid of tiles: each evolution's picture
+   and multiplier, a dotted circle for unevolved (user, 2026-12-10) */
+.ffb-pick .ffb-pick-list.ffb-pick-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 6px;
+	padding: 6px;
+	min-width: 300px;
+	max-width: calc(100vw - 32px);
+	box-sizing: border-box;
+}
+
+.ffb-pick .ffb-pick-list.ffb-pick-grid[hidden] {
+	display: none;
+}
+
+.ffb-pick-option.ffb-pick-tile {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	min-height: 44px;
+	padding: 4px;
+	border: 2px solid var(--ffb-line);
+	border-radius: 8px;
+	font-size: 13px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.ffb-pick-option.ffb-pick-tile:last-child {
+	border-bottom: 2px solid var(--ffb-line);
+}
+
+.ffb-pick-tile img,
+.ffb-pick-tile svg {
+	width: 22px;
+	height: 22px;
+	object-fit: contain;
+	flex-shrink: 0;
+}
+
+.ffb-pick-option.ffb-pick-tile.ffb-pick-option-active {
+	background: rgba(128, 128, 128, 0.18);
+}
+
+.ffb-pick-option.ffb-pick-tile.ffb-pick-tile-on {
+	border-color: #0094f8;
+	background: rgba(0, 148, 248, 0.22);
+}
+
 /* a rarity's colour beside a brainrot's name; the outline keeps dark
    colours (Secret) visible on dark backgrounds and light ones on light */
 .ffb-swatch {

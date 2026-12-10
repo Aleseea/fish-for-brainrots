@@ -976,7 +976,7 @@
 		// and the cost fit on one row (user, 2026-11-21); the open list keeps
 		// the full names, and the box's text stays for screen readers
 		var targetEvoOpts = evolutionOptions( cat ).map( function ( o, i ) {
-			return i === 0 ? { value: o.value, label: 'None', icon: o.icon } : o;
+			return i === 0 ? { value: o.value, label: 'None', icon: o.icon, tile: o.tile } : o;
 		} );
 		var targetEvo = buildListPicker( uid + 'te', targetEvoOpts, String( target.e ),
 			'ffb-trade-input ffb-trade-select-evo', function ( v ) {
@@ -2303,7 +2303,9 @@
 			out.push( {
 				value: String( i ),
 				label: i === 0 ? 'Unevolved' : 'Evo ' + i + ' ' + times( cat.data.evolutions[ i ] ),
-				icon: cat.evolutionIcon && cat.evolutionIcon[ i ] || null
+				icon: cat.evolutionIcon && cat.evolutionIcon[ i ] || null,
+				// the grid tile's text: just the multiplier (×1, ×1.5)
+				tile: '×' + Math.round( ( cat.data.evolutions[ i ] || 1 ) * 100 ) / 100
 			} );
 		}
 		return out;
@@ -4603,6 +4605,46 @@
 
 	var PICK_SHOWN = 60;
 	var pickCount = 0;
+	var PICK_GRID_COLS = 4;
+
+	/** A grid tile's picture (an evolution's icon). */
+	function tileIcon( src ) {
+		var img = el( 'img', 'ffb-icon' );
+		img.setAttribute( 'alt', '' );
+		img.setAttribute( 'aria-hidden', 'true' );
+		img.setAttribute( 'width', '22' );
+		img.setAttribute( 'height', '22' );
+		img.src = src;
+		// a picture that won't load becomes the dotted circle
+		img.addEventListener( 'error', function () {
+			if ( img.parentNode ) {
+				img.parentNode.replaceChild( dottedCircle( 22 ), img );
+			}
+		} );
+		return img;
+	}
+
+	/** Unevolved: a dotted circle where the picture would be, so every tile lines up. */
+	function dottedCircle( size ) {
+		var ns = 'http://www.w3.org/2000/svg';
+		var svg = document.createElementNS( ns, 'svg' );
+		svg.setAttribute( 'width', String( size ) );
+		svg.setAttribute( 'height', String( size ) );
+		svg.setAttribute( 'viewBox', '0 0 32 32' );
+		svg.setAttribute( 'aria-hidden', 'true' );
+		svg.setAttribute( 'class', 'ffb-dotted' );
+		var c = document.createElementNS( ns, 'circle' );
+		c.setAttribute( 'cx', '16' );
+		c.setAttribute( 'cy', '16' );
+		c.setAttribute( 'r', '11' );
+		c.setAttribute( 'fill', 'none' );
+		c.setAttribute( 'stroke', '#8a8a90' );
+		c.setAttribute( 'stroke-width', '2' );
+		c.setAttribute( 'stroke-dasharray', '4 3' );
+		svg.appendChild( c );
+		return svg;
+	}
+
 	function buildSearchPicker( cfg ) {
 		var listId = cfg.id + '-list-' + ( ++pickCount );
 		var wrap = el( 'div', 'ffb-pick' );
@@ -4618,6 +4660,12 @@
 		// list-only (short fixed lists): tapping opens the list, and no
 		// keyboard pops up on a phone because the box can't be typed in
 		var searchable = cfg.searchable !== false;
+		// cfg.grid: the open list is a grid of tiles (picture + short text,
+		// m.tile), like the evolution picker on the beta pages (user, 2026-12-10)
+		var optClass = 'ffb-pick-option' + ( cfg.grid ? ' ffb-pick-tile' : '' );
+		if ( cfg.grid ) {
+			list.className += ' ffb-pick-grid';
+		}
 		if ( !searchable ) {
 			wrap.className += ' ffb-pick-listonly';
 			input.readOnly = true;
@@ -4671,7 +4719,8 @@
 			active = i;
 			optionNodes.forEach( function ( li, k ) {
 				li.setAttribute( 'aria-selected', k === i ? 'true' : 'false' );
-				li.className = 'ffb-pick-option' + ( k === i ? ' ffb-pick-option-active' : '' );
+				li.className = optClass + ( k === i ? ' ffb-pick-option-active' : '' ) +
+					( cfg.grid && matches[ k ] && matches[ k ].value === chosen ? ' ffb-pick-tile-on' : '' );
 			} );
 			if ( i >= 0 && optionNodes[ i ] ) {
 				input.setAttribute( 'aria-activedescendant', optionNodes[ i ].id );
@@ -4689,7 +4738,7 @@
 			optionNodes = [];
 			clear( list );
 			matches.forEach( function ( m, k ) {
-				var li = el( 'li', 'ffb-pick-option' );
+				var li = el( 'li', optClass );
 				// a heading over each group ("Your brainrots · 27"), when the
 				// search gives one
 				if ( m.group && m.group !== group ) {
@@ -4705,6 +4754,20 @@
 				optionNodes.push( li );
 				li.id = listId + '-' + k;
 				li.setAttribute( 'role', 'option' );
+				if ( cfg.grid ) {
+					li.setAttribute( 'aria-label', m.name || label( m.value ) );
+					li.title = m.name || label( m.value );
+					li.appendChild( m.icon ? tileIcon( m.icon ) : dottedCircle( 22 ) );
+					li.appendChild( el( 'span', null, m.tile || m.name || label( m.value ) ) );
+					li.addEventListener( 'mousedown', function ( e ) {
+						if ( e && e.preventDefault ) {
+							e.preventDefault();
+						}
+						pick( m.value );
+					} );
+					list.appendChild( li );
+					return;
+				}
 				var nameCell = el( 'span', 'ffb-pick-name' );
 				var mk = mark( m.color, m.icon, m.ring );
 				if ( mk ) {
@@ -4735,7 +4798,35 @@
 			}
 			list.hidden = false;
 			input.setAttribute( 'aria-expanded', 'true' );
-			setActive( matches.length ? 0 : -1 );
+			var start = 0;
+			if ( cfg.grid ) {
+				// a grid opens on the chosen tile
+				matches.forEach( function ( m, k ) {
+					if ( m.value === chosen ) {
+						start = k;
+					}
+				} );
+			}
+			setActive( matches.length ? start : -1 );
+			if ( cfg.grid ) {
+				keepGridOnScreen();
+			}
+		}
+		// a grid is wider than a narrow box: slide it left so it doesn't run
+		// off the right edge of the screen
+		function keepGridOnScreen() {
+			if ( !list.style || !list.getBoundingClientRect || typeof window === 'undefined' ) {
+				return;
+			}
+			list.style.left = '';
+			list.style.right = '';
+			var r = list.getBoundingClientRect();
+			var room = ( document.documentElement && document.documentElement.clientWidth || window.innerWidth || 0 ) - 8;
+			if ( room > 0 && r.right > room ) {
+				var shift = Math.min( r.right - room, Math.max( 0, r.left - 8 ) );
+				list.style.left = -Math.round( shift ) + 'px';
+				list.style.right = 'auto';
+			}
 		}
 		function close() {
 			list.hidden = true;
@@ -4777,7 +4868,12 @@
 		} );
 		input.addEventListener( 'keydown', function ( e ) {
 			var key = e && e.key;
-			if ( key === 'ArrowDown' || key === 'ArrowUp' ) {
+			if ( cfg.grid && !list.hidden && matches.length && ( key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowDown' || key === 'ArrowUp' ) ) {
+				// a grid: left/right one tile, up/down one row
+				var step = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : ( key === 'ArrowUp' ? -1 : 1 ) * PICK_GRID_COLS;
+				setActive( Math.max( 0, Math.min( matches.length - 1, active + step ) ) );
+				e.preventDefault();
+			} else if ( key === 'ArrowDown' || key === 'ArrowUp' ) {
 				if ( list.hidden ) {
 					open( input.value === label( chosen ) ? '' : input.value );
 				} else if ( matches.length ) {
@@ -4842,7 +4938,7 @@
 	/** The evolution picker in the quick-add panels: "No evo" to "Evo 7", with badges. */
 	function quickEvoPicker( cat, id, onPick ) {
 		var opts = evolutionOptions( cat ).map( function ( o, i ) {
-			return { value: o.value, label: i === 0 ? 'No evo' : 'Evo ' + i, icon: o.icon };
+			return { value: o.value, label: i === 0 ? 'No evo' : 'Evo ' + i, icon: o.icon, tile: o.tile };
 		} );
 		var pick = buildListPicker( id, opts, '0', 'ffb-trade-input ffb-base-quick-evo', function ( v ) {
 			onPick( parseInt( v, 10 ) || 0 );
@@ -4867,9 +4963,13 @@
 			searchable: false,
 			inputClass: inputClass,
 			label: labelOf,
+			// options with a tile text (evolutions) open as a grid of tiles
+			grid: options.length > 0 && options.every( function ( o ) {
+				return !!o.tile;
+			} ),
 			search: function () {
 				return options.map( function ( o ) {
-					return { value: o.value, name: o.label, icon: o.icon || null };
+					return { value: o.value, name: o.label, icon: o.icon || null, tile: o.tile || null };
 				} );
 			},
 			lead: function ( v ) {
