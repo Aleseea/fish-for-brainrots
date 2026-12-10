@@ -121,7 +121,7 @@ export function game( D ) {
 		rarityColor: ( name ) => ( BR[ name ] ? D.rarityColors[ BR[ name ][ 1 ] ] || '#38383d' : '#38383d' ),
 		mutColor: ( m ) => paint( D.mutationColors[ m ] || '#8a8a90' ),
 		// a square's mutation badge: its icon, with its colour for when there's no icon (or it won't load)
-		mutBadge: ( m ) => ( m && m !== defaultMut ? { src: icon( D.mutationIcons[ m ] ), color: paint( D.mutationColors[ m ] || '#8a8a90' ), name: m } : null ),
+		mutBadge: ( m ) => ( m && m !== defaultMut && MUT[ m ] ? { src: icon( D.mutationIcons[ m ] ), color: paint( D.mutationColors[ m ] || '#8a8a90' ), name: m } : null ),
 		traitIcon: ( n ) => icon( D.traitIcons[ n ] ),
 		byBest: ( names ) => names.slice().sort( ( a, b ) => ( TM[ b ] || 0 ) - ( TM[ a ] || 0 ) ),
 		traitsBest: traitsBest.map( ( t ) => ( { name: t[ 0 ], mult: t[ 1 ], icon: icon( D.traitIcons[ t[ 0 ] ] ) } ) ),
