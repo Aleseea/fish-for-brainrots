@@ -119,8 +119,9 @@ export function game( D ) {
 		sell: ( r ) => base( r ) * total( r ) * evoF( r.evo ) * growth( r.level ) * ( D.valueMult || 20 ),
 		rarity: ( name ) => ( BR[ name ] ? BR[ name ][ 1 ] : '' ),
 		rarityColor: ( name ) => ( BR[ name ] ? D.rarityColors[ BR[ name ][ 1 ] ] || '#38383d' : '#38383d' ),
-		mutIcon: ( m ) => ( m && m !== defaultMut ? icon( D.mutationIcons[ m ] ) : '' ),
 		mutColor: ( m ) => paint( D.mutationColors[ m ] || '#8a8a90' ),
+		// a square's mutation badge: its icon, with its colour for when there's no icon (or it won't load)
+		mutBadge: ( m ) => ( m && m !== defaultMut ? { src: icon( D.mutationIcons[ m ] ), color: paint( D.mutationColors[ m ] || '#8a8a90' ), name: m } : null ),
 		traitIcon: ( n ) => icon( D.traitIcons[ n ] ),
 		byBest: ( names ) => names.slice().sort( ( a, b ) => ( TM[ b ] || 0 ) - ( TM[ a ] || 0 ) ),
 		traitsBest: traitsBest.map( ( t ) => ( { name: t[ 0 ], mult: t[ 1 ], icon: icon( D.traitIcons[ t[ 0 ] ] ) } ) ),

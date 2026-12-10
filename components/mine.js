@@ -44,11 +44,10 @@ function span( s ) {
 
 /* ---- what one square shows (components/squares.js draws it) ---- */
 function squareView( g, r ) {
-	const mi = g.mutIcon( r.mutation );
 	return {
 		id: r.id, level: r.level, pic: r.name ? spriteStyle( r.name ) : null,
 		border: r.name ? g.rarityColor( r.name ) : 'var(--b-line)',
-		mut: mi ? { src: mi } : null,
+		mut: g.mutBadge( r.mutation ),
 		traits: g.byBest( r.traits ).map( ( n ) => ( { src: g.traitIcon( n ) } ) ).filter( ( x ) => x.src ),
 		evo: r.evo ? g.stages[ r.evo ].icon : '',
 		aria: ( r.mutation !== g.defaultMut ? r.mutation + ' ' : '' ) + ( r.name || 'New brainrot' ) + ', ' + ( r.traits.join( ', ' ) || 'no traits' ) + ', ' +

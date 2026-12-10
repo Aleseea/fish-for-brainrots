@@ -4,7 +4,7 @@
    Square props:
      c         { id, letter?, pic, border, mut, traits, evo, level, side?, aria }
                pic: a sprite style object (null = none chosen yet); border: the rarity colour;
-               mut: { src } or null; traits: [{ src }] strongest first; evo: the evolution icon ('' for none)
+               mut: { src, color } or null (a coloured square when there's no icon, or it won't load); traits: [{ src }] strongest first; evo: the evolution icon ('' for none)
      on        selected;  role: 'tab' (aria-selected, the default) or 'button' (aria-pressed)
      onPick
      sideBar   show the trade side's coloured bar
@@ -21,6 +21,17 @@
 import { html, render } from 'ffb/ui';
 import { Pic } from 'ffb/picker';
 import { useDragMove } from 'ffb/drag';
+import { useState } from 'preact/hooks';
+
+// the mutation's icon in the corner, or a square of its colour when it has none yet (or it won't load)
+function MutBadge( { m, low } ) {
+	const [ broken, setBroken ] = useState( '' );
+	const cls = 'b-mut' + ( low ? ' b-mut-low' : '' );
+	if ( !m.src || broken === m.src ) {
+		return html`<span class=${ cls + ' b-mut-sq' } aria-hidden="true" style=${ { background: m.color || '#8a8a90' } }></span>`;
+	}
+	return html`<img class=${ cls } draggable="false" src=${ m.src } alt="" referrerpolicy="no-referrer" loading="lazy" onError=${ () => setBroken( m.src ) } />`;
+}
 
 const SIDE = { give: 'var(--b-orange)', get: 'var(--b-blue)' };
 
@@ -34,7 +45,7 @@ export function Square( { c, on, role, onPick, sideBar, tag, cap, capColor, drag
 		<${ Pic } style=${ c.pic } />
 		${ c.letter && html`<span class="b-letter">${ c.letter }</span>` }
 		${ tag && html`<span class="b-sq-tag" style=${ { background: tag.bg } }>${ tag.text }</span>` }
-		${ c.mut && html`<img class=${ 'b-mut' + ( tag ? ' b-mut-low' : '' ) } draggable="false" src=${ c.mut.src } alt="" referrerpolicy="no-referrer" loading="lazy" />` }
+		${ c.mut && html`<${ MutBadge } m=${ c.mut } low=${ !!tag } />` }
 		<span class="b-traits">${ c.traits.map( ( t ) => html`<img draggable="false" src=${ t.src } alt="" referrerpolicy="no-referrer" loading="lazy" />` ) }</span>
 		<span class="b-lv">${ c.evo && html`<img draggable="false" src=${ c.evo } alt="" referrerpolicy="no-referrer" loading="lazy" />` }<span>Lv ${ c.level }</span></span>
 		${ sideBar && c.side && html`<span class="b-side" aria-hidden="true" style=${ { background: SIDE[ c.side ] } }></span>` }

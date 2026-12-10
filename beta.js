@@ -195,13 +195,12 @@
 	// what one square shows (components/squares.js draws it)
 	function squareView( c ) {
 		var S = window.FFB_SPRITE, k = c.name && S ? S.index[ c.name ] : null;
-		var mi = c.mut ? icon( D.mutationIcons[ MUTS[ c.mut ][ 0 ] ] ) : '';
 		return {
 			id: c.id, letter: letterOf( c ), side: c.side, level: c.level,
 			border: c.name && BR[ c.name ] ? ( D.rarityColors[ BR[ c.name ][ 1 ] ] || '#38383d' ) : '#38383d',
 			pic: k == null ? null : { backgroundRepeat: 'no-repeat', backgroundSize: ( S.cols * 100 ) + '% ' + ( S.rows * 100 ) + '%',
 				backgroundPosition: ( k % S.cols ) / ( S.cols - 1 ) * 100 + '% ' + Math.floor( k / S.cols ) / ( S.rows - 1 ) * 100 + '%' },
-			mut: mi ? { src: mi } : null,
+			mut: c.mut ? G.mutBadge( MUTS[ c.mut ][ 0 ] ) : null,
 			traits: byBest( c.traits ).map( function ( n ) {
 				return { src: icon( D.traitIcons[ n ] ) };
 			} ).filter( function ( t ) {
