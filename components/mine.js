@@ -11,7 +11,7 @@ import { BrainrotEditor } from 'ffb/editor';
 import { Fold } from 'ffb/fold';
 import { parseCash, MoneyInput } from 'ffb/plan';
 import { useDragMove } from 'ffb/drag';
-import { game, fmt, UNITS, spriteStyle, readProfile, saveProfileHours, readCollection, writeCollection } from 'ffb/game';
+import { game, fmt, UNITS, spriteStyle, readProfile, saveProfileHours, readCollection, writeCollection, wheelFor, wheelCash } from 'ffb/game';
 
 const COLS_WIDE = 8, COLS_PHONE = 4;
 const PLAY = [ [ 0.5, '30 min' ], [ 1, '1 hour' ], [ 3, '3 hours' ], [ 8, '8 hours' ], [ 24, '1 day' ] ];
@@ -169,6 +169,10 @@ export function MyBrainrots( { D, onStats, onClassic } ) {
 	const raw = ranked.slice( 0, SLOTS ).reduce( ( t, r ) => t + g.inc( r ), 0 );
 	const now = raw * profile.mult;
 	const maxAll = ranked.slice( 0, SLOTS ).reduce( ( t, r ) => t + g.maxed( r ), 0 ) * profile.mult;
+	// the wheel pays minutes of your income, but counts evolutions 8 to 10 as evolution 7
+	const wheelPerSec = ranked.slice( 0, SLOTS ).reduce( ( t, r ) => t + g.inc( r.evo > 7 ? Object.assign( {}, r, { evo: 7 } ) : r ), 0 ) * profile.mult;
+	const wheel = wheelFor( profile.rebirth );
+	const spins = wheelCash( wheel, wheelPerSec );
 
 	// the one swap that helps most
 	let tip = null;
@@ -310,6 +314,13 @@ export function MyBrainrots( { D, onStats, onClassic } ) {
 				saveProfileHours( p[ 0 ] );
 				setProfile( readProfile() );
 			} }>${ p[ 1 ] }</button>` ) }
+		</div>
+		<div class="m-wheel" aria-label="Wheel cash">
+			<div class="m-wheel-head"><span class="b-label">Wheel cash</span><span>${ wheel.name } Wheel${ profile.saved ? ' · rebirth ' + profile.rebirth : '' }</span></div>
+			<div class="m-stats m-stats-2">
+				${ spins.map( ( s, i ) => html`<div><span>${ i ? 'Large' : 'Small' } · ${ s.min } min</span><b class="m-money">${ fmt( s.amount ) }</b></div>` ) }
+			</div>
+			<small>${ !profile.saved ? 'Add your rebirth in My stats to use your wheel. ' : '' }A ×2 or ×5 cash boost multiplies these.${ wheelPerSec < now ? ' The wheel counts Evo 8 to 10 as Evo 7.' : '' }</small>
 		</div>
 		<div class="b-folds m-earn-fold">
 			<${ Fold } title="How long to earn" open=${ false }>

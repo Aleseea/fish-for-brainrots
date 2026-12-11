@@ -163,6 +163,28 @@ export function readProfile() {
 		mult: ( fromRebirth + 0.5 * indexes + 0.5 * friends ) * ( vip ? 2 : 1 )
 	};
 }
+/* ---- the Spinny Wheel's cash prizes: minutes of your income, never less than a floor ----
+   One wheel per rebirth stage (the highest one reached). Minutes from the developers'
+   October 2, 2026 rebalance (wheels 1-6 20/40, wheel 7 30/60, wheel 8 40/60), floors from
+   their Spin Wheel sheet (September 27); the wiki's Wheel Spin page has the rest. */
+export const WHEELS = [
+	{ name: 'Stone', rebirth: 0, cash: [ [ 20, 5e5 ], [ 40, 1e6 ] ] },
+	{ name: 'Gold', rebirth: 3, cash: [ [ 20, 5e6 ], [ 40, 1e7 ] ] },
+	{ name: 'Ice', rebirth: 8, cash: [ [ 20, 5e6 ], [ 40, 1e7 ] ] },
+	{ name: 'Emerald', rebirth: 14, cash: [ [ 20, 1e8 ], [ 40, 1e9 ] ] },
+	{ name: 'Ruby', rebirth: 21, cash: [ [ 20, 1e8 ], [ 40, 1e9 ] ] },
+	{ name: 'Galaxy', rebirth: 28, cash: [ [ 20, 1e8 ], [ 40, 1e9 ] ] },
+	{ name: 'Amethyst', rebirth: 36, cash: [ [ 30, 5e35 ], [ 60, 1e36 ] ] },
+	{ name: 'Rainbow', rebirth: 45, cash: [ [ 40, 5e35 ], [ 60, 1e36 ] ] }
+];
+export function wheelFor( rebirth ) {
+	return WHEELS.filter( ( w ) => w.rebirth <= rebirth ).pop();
+}
+// [{ min, amount }] small then large, for an income per second
+export function wheelCash( wheel, perSec ) {
+	return wheel.cash.map( ( c ) => ( { min: c[ 0 ], amount: Math.max( c[ 1 ], perSec * 60 * c[ 0 ] ) } ) );
+}
+
 // keeps everything else in the saved profile as it is
 export function saveProfileHours( hours ) {
 	try {
