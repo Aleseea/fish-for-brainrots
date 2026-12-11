@@ -5,24 +5,11 @@
    hub): Admin Abuse runs at 01:00 UTC on Sunday (Saturday 8 PM EST / 9 PM EDT) and reruns at
    15:00 UTC Sunday (10 AM EST / 11 AM EDT); the game keeps them fixed in UTC, so in Eastern
    time they move an hour with daylight saving (user, 2026-11-07). The Admin Pond runs twice a
-   week for 48 hours (since 2026-10-06; see below). Eastern time is converted with the
-   browser's own time-zone data, so daylight saving is handled on both ends.
+   week for 48 hours (since 2026-10-06), also fixed in UTC: Tuesday 08:00 and Friday 20:00
+   (user, 2026-12-11). Everything is shown in the reader's own time zone by the browser.
 
    upcomingTimes( events, now, { mini, base } )  the start times to show, soonest first
    sortEvents( all, now )  splits them into what goes where on the page */
-const ET = 'America/New_York';
-
-/** The moment a wall-clock time in a time zone happens. */
-function zoned( y, mo, d, h, mi, tz ) {
-	const guess = Date.UTC( y, mo - 1, d, h, mi );
-	const parts = {};
-	new Intl.DateTimeFormat( 'en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric',
-		day: 'numeric', hour: 'numeric', minute: 'numeric' } ).formatToParts( new Date( guess ) ).forEach( ( p ) => {
-		parts[ p.type ] = p.value;
-	} );
-	const shown = Date.UTC( +parts.year, +parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute );
-	return new Date( guess - ( shown - guess ) );
-}
 
 function isoParts( iso ) {
 	const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec( iso || '' );
@@ -160,25 +147,20 @@ export function upcomingTimes( events, now, { mini, base } = {} ) {
 			out.push( { name: e.name, day: new Date( Date.UTC( d[ 0 ], d[ 1 ] - 1, d[ 2 ], 12 ) ), note: '' } );
 		}
 	} );
-	// the Admin Pond, twice a week for 48 hours since October 6, 2026 (announcement; times
-	// 2 AM / 2 PM Mountain): midweek from Tuesday 4 AM Eastern, weekend from Friday 4 PM
-	// Eastern. For each, the run that's on now (it may have started up to 2 days ago) or the next.
-	[ [ 'Tue', 4, 'Admin Pond (midweek)' ], [ 'Fri', 16, 'Admin Pond (weekend)' ] ].forEach( ( w ) => {
-		for ( let i = -2; i < 8; i++ ) {
-			const t = new Date( now.getTime() + i * 86400000 );
-			const p = {};
-			new Intl.DateTimeFormat( 'en-US', { timeZone: ET, weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric' } ).formatToParts( t ).forEach( ( x ) => {
-				p[ x.type ] = x.value;
-			} );
-			if ( p.weekday === w[ 0 ] ) {
-				const start = zoned( +p.year, +p.month, +p.day, w[ 1 ], 0, ET );
-				const stop = new Date( start.getTime() + 2 * 86400000 );
-				if ( stop > now ) {
-					out.push( { name: w[ 2 ], when: start, ends: stop, note: '48 hours' } );
-					return;
-				}
-			}
+	// the Admin Pond, twice a week for 48 hours since October 6, 2026, fixed in UTC like the
+	// Admin Abuse (announced as 2 AM / 2 PM Mountain in daylight time, so an hour earlier in
+	// winter; user, 2026-12-11): midweek from Tuesday 08:00 UTC, weekend from Friday 20:00 UTC.
+	// For each, the run that's on now (it may have started up to 2 days ago) or the next.
+	[ [ 2, 8, 'Admin Pond (midweek)' ], [ 5, 20, 'Admin Pond (weekend)' ] ].forEach( ( w ) => {
+		const week = 7 * 86400000, run = 2 * 86400000;
+		let start = Date.UTC( now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() ) +
+			( w[ 0 ] - now.getUTCDay() ) * 86400000 + w[ 1 ] * 3600000;
+		if ( start + run <= now.getTime() ) {
+			start += week;
+		} else if ( start - week + run > now.getTime() ) {
+			start -= week; // last week's still on
 		}
+		out.push( { name: w[ 2 ], when: new Date( start ), ends: new Date( start + run ), note: '48 hours' } );
 	} );
 	out = out.concat( baseTimes( base, now ) );
 	// the mini events don't run during an Admin Abuse (user, 2026-10-23)

@@ -8994,24 +8994,9 @@
 	 * Abuse runs at 01:00 UTC Sunday (Saturday 8 PM EST / 9 PM EDT) and
 	 * reruns at 15:00 UTC Sunday (10 AM EST / 11 AM EDT), 45 minutes each;
 	 * the game keeps them fixed in UTC (user, 2026-11-07); the Admin Pond runs twice a week for 48 hours (since
-	 * 2026-10-06), from Tuesday 4 AM and Friday 4 PM Eastern. An exact start
-	 * time in the events data beats the schedule. Eastern time is converted
-	 * with the browser's own time-zone data, so daylight saving is handled.
+	 * 2026-10-06), from Tuesday 08:00 and Friday 20:00 UTC (user, 2026-12-11).
+	 * An exact start time in the events data beats the schedule.
 	 * ================================================================ */
-
-	var ET = 'America/New_York';
-
-	/** The moment a wall-clock time in a time zone happens. */
-	function zoned( y, mo, d, h, mi, tz ) {
-		var guess = Date.UTC( y, mo - 1, d, h, mi );
-		var parts = {};
-		new Intl.DateTimeFormat( 'en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric',
-			day: 'numeric', hour: 'numeric', minute: 'numeric' } ).formatToParts( new Date( guess ) ).forEach( function ( p ) {
-			parts[ p.type ] = p.value;
-		} );
-		var shown = Date.UTC( +parts.year, +parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute );
-		return new Date( guess - ( shown - guess ) );
-	}
 
 	function isoParts( iso ) {
 		var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec( iso || '' );
@@ -9050,23 +9035,19 @@
 				out.push( { name: e.name, day: new Date( Date.UTC( d[ 0 ], d[ 1 ] - 1, d[ 2 ], 12 ) ), note: '' } );
 			}
 		} );
-		[ [ 'Tue', 4, 'Admin Pond (midweek)' ], [ 'Fri', 16, 'Admin Pond (weekend)' ] ].forEach( function ( w ) {
-			var i, t, p, start, stop;
-			for ( i = -2; i < 8; i++ ) {
-				t = new Date( now.getTime() + i * 86400000 );
-				p = {};
-				new Intl.DateTimeFormat( 'en-US', { timeZone: ET, weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric' } ).formatToParts( t ).forEach( function ( x ) {
-					p[ x.type ] = x.value;
-				} );
-				if ( p.weekday === w[ 0 ] ) {
-					start = zoned( +p.year, +p.month, +p.day, w[ 1 ], 0, ET );
-					stop = new Date( start.getTime() + 2 * 86400000 );
-					if ( stop > now ) {
-						out.push( { name: w[ 2 ], when: start, ends: stop, note: '48 hours' } );
-						return;
-					}
-				}
+		// the Admin Pond, twice a week for 48 hours, fixed in UTC like the Admin Abuse (an hour
+		// earlier in Eastern time in winter; user, 2026-12-11): midweek from Tuesday 08:00 UTC,
+		// weekend from Friday 20:00 UTC. For each, the run that's on now or the next.
+		[ [ 2, 8, 'Admin Pond (midweek)' ], [ 5, 20, 'Admin Pond (weekend)' ] ].forEach( function ( w ) {
+			var week = 7 * 86400000, run = 2 * 86400000;
+			var start = Date.UTC( now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() ) +
+				( w[ 0 ] - now.getUTCDay() ) * 86400000 + w[ 1 ] * 3600000;
+			if ( start + run <= now.getTime() ) {
+				start += week;
+			} else if ( start - week + run > now.getTime() ) {
+				start -= week; // last week's still on
 			}
+			out.push( { name: w[ 2 ], when: new Date( start ), ends: new Date( start + run ), note: '48 hours' } );
 		} );
 		return out.filter( function ( x ) {
 			if ( x.ends ) {
