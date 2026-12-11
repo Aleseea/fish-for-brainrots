@@ -52,12 +52,40 @@
 </head>
 <body>
 <!-- the whole page is drawn by components/shell.js (Preact); the scripts after it fill the pages -->
-<div id="app"><p class="site-status" id="app-old" hidden>Reel Value needs a newer browser: update your phone's browser (Safari 16.4, Chrome 89 or later) to use it.</p></div>
+<div class="site-status" id="app-old" hidden>
+	<p>Reel Value needs a newer browser: update your phone's browser (Safari 16.4, Chrome 89 or later) to use it.</p>
+	<p><button type="button" class="ffb-calc-chip" id="app-old-btn">I'm seeing this message</button> <span id="app-old-thanks" hidden>Thanks! We've been told, and we'll look at making the site work on your browser.</span></p>
+</div>
+<div id="app"></div>
 <script>
-	// browsers without import maps can't load the page's components: say so instead of a blank page
-	if ( !( window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports( 'importmap' ) ) ) {
+	// browsers without import maps can't load the page's components: say so instead of a blank
+	// page, and let people tell us with one tap. Both are anonymous GoatCounter events (it
+	// records the browser), so the dashboard shows which browsers hit this. Plain old JS on
+	// purpose: it has to run in the browsers it's for.
+	( function () {
+		if ( window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports( 'importmap' ) ) {
+			return;
+		}
 		document.getElementById( 'app-old' ).hidden = false;
-	}
+		function count( path, title ) {
+			try {
+				if ( window.goatcounter && typeof window.goatcounter.count === 'function' ) {
+					window.goatcounter.count( { path: path, title: title, event: true } );
+					return true;
+				}
+			} catch ( e ) {}
+			return false;
+		}
+		window.addEventListener( 'load', function () {
+			count( 'old-browser-shown', 'Old browser: message shown' );
+		} );
+		var btn = document.getElementById( 'app-old-btn' );
+		btn.addEventListener( 'click', function () {
+			count( 'old-browser-report', 'Old browser: a person tapped "I\'m seeing this message"' );
+			btn.disabled = true;
+			document.getElementById( 'app-old-thanks' ).hidden = false;
+		} );
+	}() );
 </script>
 <script data-goatcounter="https://aleseea.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script src="icons.js?v=9a8c814742"></script>
