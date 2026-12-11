@@ -255,6 +255,8 @@ html.theme-fandom-light .b-root .ffb-same { --ffb-accent: #0070c0; --ffb-line: #
 .m-stats span { display: block; font-size: 11px; color: var(--b-muted); }
 .m-stats b { font-size: 15px; }
 .m-stats.m-stats-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.m-sort-note { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--b-card); font-size: 13px; color: var(--b-soft); }
+.m-sort-note b { color: var(--b-text); }
 .m-wheel { display: flex; flex-direction: column; gap: 6px; }
 .m-wheel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .m-wheel-head > span:last-child, .m-wheel small { font-size: 12px; color: var(--b-muted); }

@@ -408,6 +408,8 @@ export function MyBrainrots( { D, onStats, onClassic } ) {
 			<div class="m-chips" role="group" aria-label="Sort by"><span class="m-sort-label">Sort</span>
 				${ SORTS.map( ( s ) => html`<button type="button" class="m-chip" aria-pressed=${ sort === s[ 0 ] } onClick=${ () => setSort( s[ 0 ] ) }>${ s[ 1 ] }</button>` ) }</div>
 		</div>
+		${ sort === 'next' && html`<p class="m-sort-note"><b>Next goal</b> is what it <b>costs</b> to upgrade each brainrot, not what it earns or sells for:
+			the cash to level it to ${ D.maxLevel }, or if it's already at ${ D.maxLevel }, to evolve it and level it back to ${ D.maxLevel } (evolving drops it to level 1). Cheapest first.</p>` }
 		${ tips }
 		${ section( 'In your base', 'm-h-base', inBase.length + ' / ' + SLOTS + ' slots · ' + fmt( now ) + '/s', overBy ? 'var(--b-orange)' : 'var(--b-muted)', baseList, true, zb,
 			needle ? 'None of your base matches.' : 'Nothing in your base yet. Tap one in storage and switch on “In my base”.' ) }
