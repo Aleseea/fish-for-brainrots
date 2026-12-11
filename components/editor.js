@@ -26,7 +26,7 @@ export function BrainrotEditor( props ) {
 	return html`<div class="b-controls">
 			<${ Picker } id=${ idp + '-pick-br' } label="Brainrot" placeholder="Choose a brainrot" chosen=${ card.name } lead=${ null } items=${ brainrots }
 				onChoose=${ ( key ) => onChange( { name: key } ) } />
-			<${ Picker } id=${ idp + '-pick-mut' } label="Mutation" placeholder="Type a mutation" chosen=${ m ? m.name : '' } lead=${ lead } items=${ mutations }
+			<${ Picker } id=${ idp + '-pick-mut' } label="Mutation" placeholder="Type a mutation" chosen=${ m ? m.name : '' } lead=${ lead } items=${ mutations } limit=${ 0 }
 				onChoose=${ ( key ) => onChange( { mut: key } ) } />
 			<${ EvoButton } value=${ card.evo } stages=${ stages } open=${ evoOpen } label="Evolution" onToggle=${ () => setEvoOpen( !evoOpen ) } />
 			<${ LevelBox } id=${ idp + '-lv-level' } value=${ card.level } min=${ 1 } max=${ maxLevel } label=${ 'Level, 1 to ' + maxLevel }

@@ -6,6 +6,7 @@
      items     [{ key, name, meta?, metaColor?, right?, icon?, color?, pic?, hay }]
                pic: a style object for a sprite picture; hay: lower-case search text
      onChoose  function ( key )
+     limit     how many to list before "Show all" (default 8; 0 = list them all)
    Holds its own state: open, the search text, "show all". Closes on a tap outside
    or Escape; Enter picks the top match. */
 import { html } from 'ffb/ui';
@@ -24,7 +25,7 @@ export function Pic( { style, px } ) {
 	return html`<span class="b-pic ffb-sprite" aria-hidden="true" style=${ { ...size, ...style } }></span>`;
 }
 
-export function Picker( { id, label, placeholder, chosen, lead, items, onChoose } ) {
+export function Picker( { id, label, placeholder, chosen, lead, items, onChoose, limit = 8 } ) {
 	const [ open, setOpen ] = useState( false );
 	const [ q, setQ ] = useState( '' );
 	const [ all, setAll ] = useState( false );
@@ -58,7 +59,7 @@ export function Picker( { id, label, placeholder, chosen, lead, items, onChoose 
 	};
 	const query = q.trim().toLowerCase();
 	const hits = open ? items.filter( ( o ) => !query || o.hay.indexOf( query ) >= 0 ) : [];
-	const shown = all ? hits : hits.slice( 0, 8 );
+	const shown = all || !limit ? hits : hits.slice( 0, limit );
 	const withLead = !open && lead && ( lead.icon || lead.color );
 
 	return html`<div class="b-span2" ref=${ box }>
@@ -90,7 +91,7 @@ export function Picker( { id, label, placeholder, chosen, lead, items, onChoose 
 			<button type="button" class="b-chev" aria-label=${ ( open ? 'Close ' : 'Open ' ) + label.toLowerCase() + ' list' }
 				onClick=${ () => ( open ? setOpen( false ) : show() ) }><${ Chevron } open=${ open } /></button>
 		</div>
-		${ open && html`<div class="b-list" role="listbox" aria-label=${ label }>
+		${ open && html`<div class=${ 'b-list' + ( limit ? '' : ' b-list-scroll' ) } role="listbox" aria-label=${ label }>
 			${ shown.map( ( o ) => html`<button type="button" role="option" class="b-opt" key=${ o.key } aria-selected=${ o.name === chosen } onClick=${ () => choose( o.key ) }>
 				${ o.icon ? html`<img class="b-opt-icon" src=${ o.icon } alt="" referrerpolicy="no-referrer" loading="lazy" />` :
 					o.pic !== undefined ? html`<${ Pic } style=${ o.pic } px=${ 30 } />` :
