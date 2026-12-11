@@ -420,7 +420,7 @@
 		// the Trade mode button, on the page title's line
 		var slot = document.getElementById( 'b-trade-slot' );
 		if ( slot ) {
-			// the Trading icon from the sidebar / hotbar (nav.js draws it)
+			// the Trading icon from the sidebar / hotbar (components/hotbar.js draws it)
 			var tIcon = document.querySelector( '#tab-trade svg' );
 			slot.innerHTML = '<button type="button" class="b-raise b-trade-btn" aria-pressed="' + st.tradeOn + '">' + ( tIcon ? '<span class="b-trade-ic" aria-hidden="true">' + tIcon.outerHTML + '</span>' : '' ) + '<span>' + ( st.tradeOn ? 'Trade mode: on' : 'Trade mode: off' ) + '</span></button>';
 		}

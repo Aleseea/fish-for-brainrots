@@ -24,17 +24,23 @@
   "preact": "./vendor/preact.js?v=3185ac4cda",
   "preact/hooks": "./vendor/hooks.js?v=e1512a9f04",
   "htm": "./vendor/htm.js?v=ab33dd3f38",
+  "ffb/codes": "./components/codes.js?v=2a96e231e1",
   "ffb/drag": "./components/drag.js?v=a0f93f702f",
   "ffb/editor": "./components/editor.js?v=bcb0ac19d7",
+  "ffb/events": "./components/events.js?v=257117529b",
   "ffb/evo": "./components/evo.js?v=979aaa730e",
   "ffb/fold": "./components/fold.js?v=aaad3c33b8",
   "ffb/game": "./components/game.js?v=d8b12eea21",
+  "ffb/header": "./components/header.js?v=e7b54b52cf",
+  "ffb/hotbar": "./components/hotbar.js?v=0aff673044",
   "ffb/level": "./components/level.js?v=1fdbfc83ca",
   "ffb/mine": "./components/mine.js?v=f215240644",
+  "ffb/pages": "./components/pages.js?v=33b4f3576a",
   "ffb/picker": "./components/picker.js?v=865abedae3",
   "ffb/plan": "./components/plan.js?v=7abcbfb325",
   "ffb/ranking": "./components/ranking.js?v=c8cbe27f1c",
   "ffb/same": "./components/same.js?v=3067abeeca",
+  "ffb/shell": "./components/shell.js?v=bac332d89e",
   "ffb/squares": "./components/squares.js?v=583162dd90",
   "ffb/trade": "./components/trade.js?v=e50d5ae9a1",
   "ffb/traits": "./components/traits.js?v=9cccc20749",
@@ -45,136 +51,25 @@
 <link rel="stylesheet" href="beta.css?v=0c64dd0c09">
 </head>
 <body>
-<div class="mk-world" aria-hidden="true">
-	<div class="mk-volcano">
-		<div class="mk-smoke">
-			<i style="--d:0s;--x:-6px"></i><i style="--d:1.1s;--x:8px"></i><i style="--d:2.2s;--x:-2px"></i>
-			<i style="--d:3.3s;--x:10px"></i><i style="--d:4.4s;--x:-9px"></i><i style="--d:5.5s;--x:4px"></i>
-		</div>
-		<div class="mk-cone"></div>
-		<div class="mk-lava mk-lava-1"></div>
-		<div class="mk-lava mk-lava-2"></div>
-	</div>
-	<div class="mk-palm" style="left:10%"><svg class="mk-palm-svg" viewBox="0 0 90 120" aria-hidden="true"><path d="M38 120 C40 95 44 70 52 40 L58 41 C52 70 49 95 50 120 Z" fill="#c96f12"/><path d="M38 120 C40 95 44 70 52 40 L55 40.5 C49 70 45 95 44 120 Z" fill="#f29a32"/><path d="M40.0 112.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M41.9 101.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M43.6 90.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M45.2 79.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M46.8 68.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M48.2 57.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M49.6 46.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><g transform="translate(55 38)"><g transform="rotate(-200)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-160)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-115)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-65)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-20)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(20)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><circle cx="-2" cy="6" r="3.6" fill="#7a4a1a"/><circle cx="4" cy="7" r="3.4" fill="#8c5520"/></g></svg></div>
-	<div class="mk-palm mk-palm-s mk-palm-flip" style="left:22%"><svg class="mk-palm-svg" viewBox="0 0 90 120" aria-hidden="true"><path d="M38 120 C40 95 44 70 52 40 L58 41 C52 70 49 95 50 120 Z" fill="#c96f12"/><path d="M38 120 C40 95 44 70 52 40 L55 40.5 C49 70 45 95 44 120 Z" fill="#f29a32"/><path d="M40.0 112.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M41.9 101.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M43.6 90.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M45.2 79.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M46.8 68.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M48.2 57.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M49.6 46.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><g transform="translate(55 38)"><g transform="rotate(-200)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-160)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-115)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-65)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-20)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(20)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><circle cx="-2" cy="6" r="3.6" fill="#7a4a1a"/><circle cx="4" cy="7" r="3.4" fill="#8c5520"/></g></svg></div>
-	<div class="mk-palm mk-palm-flip" style="left:72%"><svg class="mk-palm-svg" viewBox="0 0 90 120" aria-hidden="true"><path d="M38 120 C40 95 44 70 52 40 L58 41 C52 70 49 95 50 120 Z" fill="#c96f12"/><path d="M38 120 C40 95 44 70 52 40 L55 40.5 C49 70 45 95 44 120 Z" fill="#f29a32"/><path d="M40.0 112.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M41.9 101.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M43.6 90.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M45.2 79.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M46.8 68.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M48.2 57.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M49.6 46.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><g transform="translate(55 38)"><g transform="rotate(-200)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-160)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-115)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-65)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-20)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(20)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><circle cx="-2" cy="6" r="3.6" fill="#7a4a1a"/><circle cx="4" cy="7" r="3.4" fill="#8c5520"/></g></svg></div>
-	<div class="mk-palm mk-palm-s" style="left:84%"><svg class="mk-palm-svg" viewBox="0 0 90 120" aria-hidden="true"><path d="M38 120 C40 95 44 70 52 40 L58 41 C52 70 49 95 50 120 Z" fill="#c96f12"/><path d="M38 120 C40 95 44 70 52 40 L55 40.5 C49 70 45 95 44 120 Z" fill="#f29a32"/><path d="M40.0 112.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M41.9 101.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M43.6 90.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M45.2 79.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M46.8 68.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M48.2 57.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M49.6 46.0 q4 2 8 0" stroke="#a85a0c" stroke-width="1.6" fill="none" stroke-linecap="round"/><g transform="translate(55 38)"><g transform="rotate(-200)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-160)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-115)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-65)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(-20)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><g transform="rotate(20)"><path d="M0 0 C10 -10 26 -10 38 4 C26 -2 12 0 0 6 Z" fill="#00b81a"/><path d="M0 0 C10 -10 26 -10 38 4 C26 -4 12 -4 0 2 Z" fill="#21e02e"/><path d="M2 1 C14 -5 26 -5 36 3" stroke="#0a8a1a" stroke-width="1" fill="none"/></g><circle cx="-2" cy="6" r="3.6" fill="#7a4a1a"/><circle cx="4" cy="7" r="3.4" fill="#8c5520"/></g></svg></div>
-	<div class="mk-ground"></div>
-</div>
-<header class="site-head">
-	<div class="site-top">
-		<div class="site-title">
-			<!-- the Admin Pond's traits float out from the name, as around the pond in the game -->
-			<div class="site-floats" id="pond-float" aria-hidden="true"></div>
-			<h1>Reel Value</h1>
-			<p class="mk-tagline">Fan-made tools for Fish for Brainrots</p>
-			<button type="button" class="site-pondtag" id="pond-now" aria-expanded="false" aria-controls="pond-card" hidden></button>
-			<div class="site-upcoming site-pond-card" id="pond-card" hidden></div>
-		</div>
-		<div class="site-mut-wrap">
-			<button type="button" class="site-mutbtn site-basebtn" id="base-btn" aria-expanded="false" aria-controls="base-card" hidden></button>
-			<div class="site-upcoming site-mut-card" id="base-card" hidden></div>
-			<button type="button" class="site-mutbtn" id="mut-btn" aria-expanded="false" aria-controls="mut-card" hidden></button>
-			<div class="site-upcoming site-mut-card" id="mut-card" hidden></div>
-		</div>
-	</div>
-	<nav class="site-tabs" role="tablist" aria-label="Pages">
-		<a role="tab" href="#value" id="tab-value" data-n="1">Brainrot Value</a>
-		<a role="tab" href="#fuze" id="tab-fuze" data-n="2">Workshop</a>
-		<a role="tab" href="#trade" id="tab-trade" data-n="3">Trading</a>
-		<a role="tab" href="#collection" id="tab-collection" data-n="4">Profile</a>
-		<a role="tab" href="#codes" id="tab-codes" data-n="5">Codes</a>
-		<a role="tab" href="#catch" id="tab-catch" class="mk-sub-tab">What can I catch?</a>
-		<a role="tab" href="#beta" id="tab-beta" class="mk-sub-tab" hidden>Brainrot Value (beta)</a>
-	</nav>
-</header>
-
-<main>
-	<!-- what's on or coming up, on top of every page (it sat in the header before the redesign) -->
-	<div class="site-banner-wrap">
-		<button type="button" class="site-banner" id="banner" aria-expanded="false" aria-controls="upcoming" hidden></button>
-		<div class="site-upcoming" id="upcoming" hidden></div>
-	</div>
-	<p class="site-status" id="status">Loading the latest figures from the wiki…</p>
-
-	<section class="site-panel" id="panel-trade" role="tabpanel" aria-labelledby="tab-trade" hidden>
-		<h2>Trade calculator</h2>
-		<p class="site-intro">Is a trade fair? Put up to 6 brainrots on each side, exactly as they are (evolution, level, mutation and traits), to see what each side earns per second today, what each could earn once fully upgraded, and a verdict.</p>
-		<p class="site-warning">⚠️ <strong>Watch out for scams.</strong> Check the other player first (the <code>/check</code> command in the Fish for Brainrots Discord), record the trade, and make sure the items are the ones you agreed on. <a href="https://fortnite-creator-islands.fandom.com/wiki/Fish_for_Brainrots_-_Trading">More safety tips on the wiki</a>.</p>
-		<p class="site-beta"><span class="site-beta-tag">BETA</span> <a href="#beta-trade">Try the new trade page</a>: sort your brainrots into I give and I get, with the reasons behind the verdict. You can switch back to this page any time.</p>
-		<div class="site-slot" id="slot-trade"></div>
-		<p class="site-more">Trading rules and safety tips: <a href="https://fortnite-creator-islands.fandom.com/wiki/Fish_for_Brainrots_-_Trading">Trading on the wiki</a>.</p>
-	</section>
-
-	<section class="site-panel" id="panel-fuze" role="tabpanel" aria-labelledby="tab-fuze" hidden>
-		<h2>Workshop</h2>
-		<div id="craft" hidden></div>
-		<div id="fuze-wrap">
-		<p class="site-intro">Find the mixes that give the brainrot you want, or try 4 brainrots and see what could come out. Worked out from 81 machine screens (October 2026), Admin Fuse included: the outcomes and odds match the machine exactly.</p>
-		<div id="ffz"><p class="site-status">Loading the brainrots from the wiki…</p></div>
-		<p class="site-more">How fusing works: <a href="https://fortnite-creator-islands.fandom.com/wiki/Fish_for_Brainrots_-_Machines#Fuse_Machine">Machines on the wiki</a>.</p>
-		</div>
-	</section>
-
-	<section class="site-panel" id="panel-value" role="tabpanel" aria-labelledby="tab-value" hidden>
-		<h2>Value calculator</h2>
-		<p class="site-intro">Pick a brainrot, then its mutation, traits, evolution and level, to see exactly what it earns and is worth.</p>
-		<p class="site-beta"><span class="site-beta-tag">BETA</span> <a href="#beta-value">Try the new Value page</a>: compare several brainrots side by side, with upgrade costs and trade checks on one page. You can switch back to this page any time.</p>
-		<label class="site-pick-label" for="pick">Brainrot</label>
-		<select class="site-pick" id="pick"></select>
-		<div class="site-slot" id="slot-value"></div>
-		<p class="site-more" id="value-more"></p>
-	</section>
-
-	<section class="site-panel" id="panel-beta" role="tabpanel" aria-labelledby="tab-beta" hidden>
-		<div class="b-root">
-			<div class="b-beta-head"><h2 style="margin: 0">Brainrot Value</h2><span class="b-badge">BETA</span><span id="b-trade-slot" class="b-trade-slot"></span></div>
-			<p class="site-intro" style="margin: 0">A new page we're trying out: compare your brainrots side by side, see what upgrades cost, and check trades, all in one place.</p>
-			<p class="site-beta b-mode" id="b-mode"></p>
-			<p class="b-status" id="b-status">Loading the latest figures from the wiki…</p>
-			<div id="b-app"></div>
-			<p class="b-foot">Your brainrots here are kept on this device only. Something off in the beta? <a href="https://fortnite-creator-islands.fandom.com/wiki/Message_Wall:Aleseea">Tell us on the wiki</a>.</p>
-		</div>
-	</section>
-
-	<section class="site-panel" id="panel-catch" role="tabpanel" aria-labelledby="tab-catch" hidden>
-		<h2>What can I catch?</h2>
-		<p class="site-intro">Enter your Fishing Skill, rod and potion (and any server or event luck) to see the chance of each rarity on every catch.</p>
-		<div class="site-slot" id="slot-catch"></div>
-		<p class="site-more">How skill and luck work: <a href="https://fortnite-creator-islands.fandom.com/wiki/Fish_for_Brainrots_-_Fishing_Skill">Fishing Skill on the wiki</a>.</p>
-	</section>
-
-	<section class="site-panel" id="panel-codes" role="tabpanel" aria-labelledby="tab-codes" hidden>
-		<h2>Codes</h2>
-		<p class="site-intro" id="codes-intro">Every working code, straight from the wiki's list. Tap Copy, then type it into the keypad in front of your base.</p>
-		<div class="site-codes" id="codes-list"><p class="site-status">Loading the codes from the wiki…</p></div>
-		<h3 class="site-codes-how-title">How to redeem a code</h3>
-		<div id="codes-how"></div>
-		<p class="site-more">The full list, with expired codes: <a href="https://fortnite-creator-islands.fandom.com/wiki/Fish_for_Brainrots_-_Codes">Codes on the wiki</a>.</p>
-	</section>
-
-	<section class="site-panel" id="panel-collection" role="tabpanel" aria-labelledby="tab-collection" hidden>
-		<div class="site-slot" id="slot-collection"></div>
-	</section>
-</main>
-
-<footer class="site-foot">
-	<p class="site-fan"><strong>Fan-made site, not official.</strong> It isn't made by, affiliated with or endorsed by Pandvil (the creator of Fish for Brainrots) or Epic Games.</p>
-	<p class="site-more">More fan-made tools: <a href="https://brainrots.games/">brainrots.games</a> lets you track the brainrots you have indexed and share a list of the brainrots you still need with others.</p>
-	<p>Every figure comes live from the
-		<a href="https://fortnite-creator-islands.fandom.com/wiki/Fish_for_Brainrots">Fortnite Creator Islands Wiki</a>, which also has the formulas and a page for every brainrot.
-		Fish for Brainrots is a Fortnite island by <a href="https://fortnite-creator-islands.fandom.com/wiki/Pandvil">Pandvil</a>.</p>
-	<p class="site-report">Numbers look wrong, or have an in-game reading to share? <a href="https://fortnite-creator-islands.fandom.com/wiki/Message_Wall:Aleseea">Tell us on the wiki</a>. A brainrot's income, mutation, traits, level and evolution are all we need.</p>
-	<p class="site-privacy">Visits are counted anonymously with <a href="https://www.goatcounter.com/">GoatCounter</a>: no cookies and nothing personal. Your collection never leaves this device.</p>
-</footer>
-
+<!-- the whole page is drawn by components/shell.js (Preact); the scripts after it fill the pages -->
+<div id="app"><p class="site-status" id="app-old" hidden>Reel Value needs a newer browser: update your phone's browser (Safari 16.4, Chrome 89 or later) to use it.</p></div>
+<script>
+	// browsers without import maps can't load the page's components: say so instead of a blank page
+	if ( !( window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports( 'importmap' ) ) ) {
+		document.getElementById( 'app-old' ).hidden = false;
+	}
+</script>
 <script data-goatcounter="https://aleseea.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script src="icons.js?v=9a8c814742"></script>
-<script src="app.js?v=25afc6ef71"></script>
-<script src="fuze.js?v=89d18ce152"></script>
-<script src="craft.js?v=4f61958245"></script>
-<script src="nav.js?v=287395b35d"></script>
-<script src="sprite.js?v=c45bc1e93f"></script>
-<script src="beta.js?v=e0c91ba1fa"></script>
+<script type="module">
+	import { boot } from 'ffb/shell';
+	boot( document.getElementById( 'app' ) );
+</script>
+<!-- deferred, so they run in this order straight after the shell is drawn -->
+<script defer src="app.js?v=3a28273552"></script>
+<script defer src="fuze.js?v=89d18ce152"></script>
+<script defer src="craft.js?v=4f61958245"></script>
+<script defer src="sprite.js?v=c45bc1e93f"></script>
+<script defer src="beta.js?v=ce709c8357"></script>
 </body>
 </html>
