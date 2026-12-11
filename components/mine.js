@@ -15,7 +15,7 @@ import { game, fmt, UNITS, spriteStyle, readProfile, saveProfileHours, readColle
 
 const COLS_WIDE = 8, COLS_PHONE = 4;
 const PLAY = [ [ 0.5, '30 min' ], [ 1, '1 hour' ], [ 3, '3 hours' ], [ 8, '8 hours' ], [ 24, '1 day' ] ];
-const SORTS = [ [ 'now', 'Income' ], [ 'max', 'Maxed' ], [ 'lv1', 'Base $/s' ], [ 'level', 'Level' ], [ 'rarity', 'Rarity' ], [ 'name', 'Name' ] ];
+const SORTS = [ [ 'now', 'Income' ], [ 'max', 'Maxed' ], [ 'lv1', 'Base $/s' ], [ 'level', 'Level' ], [ 'rarity', 'Rarity' ], [ 'name', 'Name' ], [ 'next', 'Next goal' ] ];
 let nextId = 1;
 const withIds = ( rows ) => rows.map( ( r ) => Object.assign( { id: nextId++ }, r ) );
 const copyRow = ( r ) => Object.assign( {}, r, { traits: r.traits.slice() } );
@@ -235,15 +235,23 @@ export function MyBrainrots( { D, onStats, onClassic } ) {
 	};
 
 	const cur = rows.find( ( r ) => r.id === sel ) || null;
+	// the cost of its next goal: level 200, or at 200 the next evolution back up to 200
+	// (evolving is free and drops it to level 1); Infinity when fully upgraded
+	const nextCost = ( r ) => {
+		const ML = D.maxLevel, s = g.base( r ) * g.total( r );
+		return r.level < ML ? g.climb( s, r.evo, r.level, ML ) : r.evo < D.maxEvolution ? g.climb( s, r.evo + 1, 1, ML ) : Infinity;
+	};
 	const sorters = {
 		now: ( a, b ) => g.inc( b ) - g.inc( a ), max: ( a, b ) => g.maxed( b ) - g.maxed( a ), lv1: ( a, b ) => g.lv1( b ) - g.lv1( a ),
 		level: ( a, b ) => ( b.evo - a.evo ) || ( b.level - a.level ),
 		rarity: ( a, b ) => g.rarityOrder.indexOf( g.rarity( b.name ) ) - g.rarityOrder.indexOf( g.rarity( a.name ) ) || g.base( b ) - g.base( a ),
-		name: ( a, b ) => ( a.name < b.name ? -1 : 1 )
+		name: ( a, b ) => ( a.name < b.name ? -1 : 1 ),
+		next: ( a, b ) => ( !g.known( a ) - !g.known( b ) ) || ( nextCost( a ) === nextCost( b ) ? 0 : nextCost( a ) < nextCost( b ) ? -1 : 1 )
 	};
 	const cap = ( r ) => sort === 'max' ? [ fmt( g.maxed( r ) ) + '/s', 'var(--b-soft)' ] : sort === 'lv1' ? [ fmt( g.lv1( r ) ) + '/s', 'var(--b-soft)' ] :
 		sort === 'level' ? [ ( r.evo ? 'Evo ' + r.evo + ' · ' : '' ) + 'Lv ' + r.level, 'var(--b-soft)' ] :
-		sort === 'rarity' ? [ g.rarity( r.name ), g.rarityColor( r.name ) ] : [ fmt( g.inc( r ) ) + '/s', 'var(--b-money)' ];
+		sort === 'rarity' ? [ g.rarity( r.name ), g.rarityColor( r.name ) ] :
+		sort === 'next' ? ( nextCost( r ) === Infinity ? [ 'Maxed', 'var(--b-soft)' ] : [ fmt( nextCost( r ) ), 'var(--b-soft)' ] ) : [ fmt( g.inc( r ) ) + '/s', 'var(--b-money)' ];
 	const needle = q.trim().toLowerCase();
 	const match = ( r ) => !needle || ( r.name || '' ).toLowerCase().indexOf( needle ) >= 0 || ( r.mutation || '' ).toLowerCase().indexOf( needle ) >= 0;
 	const order = ( list ) => list.filter( match ).sort( ( a, b ) => ( !a.name ) - ( !b.name ) || ( a.name && b.name ? sorters[ sort ]( a, b ) : 0 ) );
