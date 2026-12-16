@@ -186,7 +186,7 @@ export function upcomingTimes( events, now, { mini, base } = {} ) {
 			return a.live ? -1 : 1;
 		}
 		return a.live ? a.ends - b.ends : ( a.when || a.day ) - ( b.when || b.day );
-	} ).slice( 0, 5 );
+	} );
 }
 
 export function isPond( x ) {
@@ -207,7 +207,9 @@ export function sortEvents( all, now ) {
 	const minis = all.filter( ( x ) => x.mini );
 	const pond = all.filter( isPond )[ 0 ] || null;
 	const baseHead = all.filter( ( x ) => x.base && x.when.getTime() - now.getTime() <= BASE_HEAD * 60000 && now < x.ends )[ 0 ] || null;
-	const items = all.filter( ( x ) => !x.mini && !isPond( x ) && x !== abuse && x !== baseHead );
+	// the banner's list: up to 5, counted after the ones shown up top are taken out (a live
+	// pond and two mini events used to push the next Admin Abuse off the list; 2026-12-16)
+	const items = all.filter( ( x ) => !x.mini && !isPond( x ) && x !== abuse && x !== baseHead ).slice( 0, 5 );
 	return { abuse, minis, pond, baseHead, items };
 }
 
