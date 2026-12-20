@@ -4503,7 +4503,10 @@
 	var BLENDS = {
 		rainbow: 'linear-gradient(135deg, #ef4444, #f59e0b, #eab308, #22c55e, #3b82f6, #a855f7)',
 		'fire-ice': 'linear-gradient(135deg, #ef4444 50%, #60a5fa 50%)',
-		party: 'linear-gradient(135deg, #ec4899, #f59e0b, #22c55e, #3b82f6)'
+		party: 'linear-gradient(135deg, #ec4899, #f59e0b, #22c55e, #3b82f6)',
+		// navy with blue, pink and purple squares (user, 2026-12-19); each blend is a whole
+		// `background:` value
+		glitch: 'linear-gradient(#3b82f6, #3b82f6) 18% 18% / 36% 36% no-repeat, linear-gradient(#ec4899, #ec4899) 88% 45% / 36% 36% no-repeat, linear-gradient(#a855f7, #a855f7) 30% 92% / 36% 36% no-repeat, #1b2350'
 	};
 
 	/** A colour the squares may use: #rrggbb or a blend's name, else null. */
@@ -4578,7 +4581,7 @@
 	function swatch( color ) {
 		var sq = el( 'span', 'ffb-swatch' );
 		sq.setAttribute( 'style', has( BLENDS, color ) ?
-			'background-image: ' + BLENDS[ color ] + ';' : 'background-color: ' + color + ';' );
+			'background: ' + BLENDS[ color ] + ';' : 'background-color: ' + color + ';' );
 		sq.setAttribute( 'aria-hidden', 'true' );
 		return sq;
 	}
